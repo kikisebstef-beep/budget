@@ -89,7 +89,13 @@
                         €
                     </div>
                     <div>
-                        <h1 class="text-base font-bold leading-tight tracking-tight">Budget du Foyer</h1>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-base font-bold leading-tight tracking-tight">Budget du Foyer</h1>
+                            <span id="syncStatusBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-green-100 dark:bg-green-950/60 text-ios-green">
+                                <span class="w-1.5 h-1.5 rounded-full bg-ios-green"></span>
+                                Sync PC/iPhone
+                            </span>
+                        </div>
                         <p id="currentMonthLabel" class="text-[11px] font-medium text-gray-500 dark:text-gray-400 capitalize"></p>
                     </div>
                 </div>
@@ -372,7 +378,7 @@
                 <svg class="w-3.5 h-3.5 text-ios-green shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                 </svg>
-                Recalcul en direct et sauvegarde automatique sur cet iPhone.
+                Synchronisation automatique en temps réel entre vos appareils.
             </p>
         </section>
 
@@ -622,7 +628,7 @@
                 </button>
             </div>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                Vos données sont sauvegardées localement sur votre iPhone.
+                Synchronisé avec Firebase Realtime Database et conservé en local.
             </p>
             <div class="space-y-2.5">
                 <button type="button" onclick="copyBackupData()" class="w-full py-2.5 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary font-semibold text-xs text-ios-blue flex items-center justify-center gap-2">
@@ -648,6 +654,13 @@
 
     <script>
         const STORAGE_KEY = 'mon_budget_iphone_v1';
+        const FIREBASE_DB_URL = 'https://budget-foyer-3d10b-default-rtdb.europe-west1.firebasedatabase.app';
+        const FIREBASE_NODE = 'foyer_budget_v1';
+
+        const clientId = 'cli_' + Math.random().toString(36).slice(2, 10);
+        let isApplyingRemoteState = false;
+        let syncPushTimer = null;
+        let sseSource = null;
 
         function toIsoDate(year, monthIndex, day) {
             const maxDay = new Date(year, monthIndex + 1, 0).getDate();
@@ -703,35 +716,42 @@
             salary2: 2000,
             balanceAdjustment: 0,
             fixedCharges: getDefaultCharges(),
-            dailyExpenses: []
+            dailyExpenses: [],
+            updatedAt: 0,
+            updatedBy: ''
         };
 
         let appState = loadState();
         let ocrItems = [];
         let inlineRenamingChargeId = null;
 
+        function sanitizeState(parsed) {
+            const charges = Array.isArray(parsed.fixedCharges)
+                ? parsed.fixedCharges.map(c => ({
+                    id: c.id || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                    name: c.name || 'Charge',
+                    amount: Number(c.amount) || 0,
+                    date: normalizeChargeDate(c),
+                    paid: Boolean(c.paid)
+                }))
+                : getDefaultCharges();
+
+            return {
+                salary1: typeof parsed.salary1 === 'number' ? parsed.salary1 : 2000,
+                salary2: typeof parsed.salary2 === 'number' ? parsed.salary2 : 2000,
+                balanceAdjustment: typeof parsed.balanceAdjustment === 'number' ? parsed.balanceAdjustment : 0,
+                fixedCharges: charges,
+                dailyExpenses: Array.isArray(parsed.dailyExpenses) ? parsed.dailyExpenses : [],
+                updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0,
+                updatedBy: typeof parsed.updatedBy === 'string' ? parsed.updatedBy : ''
+            };
+        }
+
         function loadState() {
             try {
                 const saved = localStorage.getItem(STORAGE_KEY);
                 if (saved) {
-                    const parsed = JSON.parse(saved);
-                    const charges = Array.isArray(parsed.fixedCharges)
-                        ? parsed.fixedCharges.map(c => ({
-                            id: c.id || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
-                            name: c.name || 'Charge',
-                            amount: Number(c.amount) || 0,
-                            date: normalizeChargeDate(c),
-                            paid: Boolean(c.paid)
-                        }))
-                        : getDefaultCharges();
-
-                    return {
-                        salary1: typeof parsed.salary1 === 'number' ? parsed.salary1 : 2000,
-                        salary2: typeof parsed.salary2 === 'number' ? parsed.salary2 : 2000,
-                        balanceAdjustment: typeof parsed.balanceAdjustment === 'number' ? parsed.balanceAdjustment : 0,
-                        fixedCharges: charges,
-                        dailyExpenses: Array.isArray(parsed.dailyExpenses) ? parsed.dailyExpenses : []
-                    };
+                    return sanitizeState(JSON.parse(saved));
                 }
             } catch (e) {
                 console.error('Erreur lecture sauvegarde:', e);
@@ -739,11 +759,125 @@
             return JSON.parse(JSON.stringify(defaultState));
         }
 
-        function saveState() {
+        function setSyncBadge(mode, text) {
+            const badge = document.getElementById('syncStatusBadge');
+            if (!badge) return;
+            if (mode === 'live') {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-green-100 dark:bg-green-950/60 text-ios-green';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-ios-green"></span>${text || 'Sync PC/iPhone'}`;
+            } else if (mode === 'syncing') {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 dark:bg-blue-950/60 text-ios-blue';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-ios-blue animate-pulse"></span>${text || 'Envoi...'}`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-orange-100 dark:bg-orange-950/60 text-ios-orange';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-ios-orange"></span>${text || 'Local'}`;
+            }
+        }
+
+        function getFirebaseRestUrl() {
+            return `${FIREBASE_DB_URL}/${FIREBASE_NODE}.json`;
+        }
+
+        async function pushStateToFirebase() {
+            try {
+                setSyncBadge('syncing', 'Sync...');
+                const payload = {
+                    ...appState,
+                    updatedAt: Date.now(),
+                    updatedBy: clientId
+                };
+                appState.updatedAt = payload.updatedAt;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+                const res = await fetch(getFirebaseRestUrl(), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                setSyncBadge('live', 'Synchronisé');
+            } catch (err) {
+                setSyncBadge('local', 'Hors ligne / Règles');
+            }
+        }
+
+        function saveState(skipCloudPush = false) {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             } catch (e) {
                 showToast('Erreur de sauvegarde locale');
+            }
+            if (!skipCloudPush && !isApplyingRemoteState) {
+                clearTimeout(syncPushTimer);
+                syncPushTimer = setTimeout(() => {
+                    pushStateToFirebase();
+                }, 150);
+            }
+        }
+
+        function applyRemotePayload(rawData) {
+            if (!rawData || typeof rawData !== 'object') return;
+            if (rawData.updatedBy === clientId) return;
+            const remoteUpdatedAt = Number(rawData.updatedAt) || 0;
+            if (remoteUpdatedAt > 0 && remoteUpdatedAt <= (Number(appState.updatedAt) || 0)) return;
+
+            isApplyingRemoteState = true;
+            appState = sanitizeState(rawData);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            inlineRenamingChargeId = null;
+            renderApp();
+            setSyncBadge('live', 'Synchronisé');
+            isApplyingRemoteState = false;
+        }
+
+        async function initRealtimeSync() {
+            try {
+                const res = await fetch(getFirebaseRestUrl());
+                if (res.ok) {
+                    const cloudData = await res.json();
+                    if (cloudData && typeof cloudData === 'object') {
+                        const cloudTs = Number(cloudData.updatedAt) || 0;
+                        const localTs = Number(appState.updatedAt) || 0;
+                        if (cloudTs >= localTs) {
+                            isApplyingRemoteState = true;
+                            appState = sanitizeState(cloudData);
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                            renderApp();
+                            isApplyingRemoteState = false;
+                        } else {
+                            await pushStateToFirebase();
+                        }
+                        setSyncBadge('live', 'Synchronisé');
+                    } else {
+                        await pushStateToFirebase();
+                    }
+                } else {
+                    setSyncBadge('local', 'Vérifier règles');
+                }
+            } catch (e) {
+                setSyncBadge('local', 'Mode local');
+            }
+
+            if (typeof EventSource !== 'undefined') {
+                if (sseSource) sseSource.close();
+                sseSource = new EventSource(getFirebaseRestUrl());
+                sseSource.addEventListener('put', async (ev) => {
+                    try {
+                        const parsed = JSON.parse(ev.data);
+                        if (parsed && parsed.path === '/' && parsed.data && typeof parsed.data === 'object') {
+                            applyRemotePayload(parsed.data);
+                        } else if (parsed && parsed.path !== undefined) {
+                            const r = await fetch(getFirebaseRestUrl());
+                            if (r.ok) applyRemotePayload(await r.json());
+                        }
+                    } catch (_) {}
+                });
+                sseSource.addEventListener('patch', async () => {
+                    try {
+                        const r = await fetch(getFirebaseRestUrl());
+                        if (r.ok) applyRemotePayload(await r.json());
+                    } catch (_) {}
+                });
             }
         }
 
@@ -1564,24 +1698,12 @@
             try {
                 const parsed = JSON.parse(raw);
                 if (typeof parsed.salary1 === 'number' && Array.isArray(parsed.fixedCharges)) {
-                    appState = {
-                        salary1: parsed.salary1,
-                        salary2: typeof parsed.salary2 === 'number' ? parsed.salary2 : 0,
-                        balanceAdjustment: typeof parsed.balanceAdjustment === 'number' ? parsed.balanceAdjustment : 0,
-                        fixedCharges: parsed.fixedCharges.map(c => ({
-                            id: c.id || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
-                            name: c.name || 'Charge',
-                            amount: Number(c.amount) || 0,
-                            date: normalizeChargeDate(c),
-                            paid: Boolean(c.paid)
-                        })),
-                        dailyExpenses: Array.isArray(parsed.dailyExpenses) ? parsed.dailyExpenses : []
-                    };
+                    appState = sanitizeState(parsed);
                     saveState();
                     renderApp();
                     closeModal('backupModal');
                     document.getElementById('importJsonArea').value = '';
-                    showToast('Données restaurées avec succès');
+                    showToast('Données restaurées et synchronisées');
                 } else {
                     showToast('Format de sauvegarde invalide');
                 }
@@ -1595,6 +1717,7 @@
             document.getElementById('currentMonthLabel').textContent = 
                 now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
             renderApp();
+            initRealtimeSync();
         });
     </script>
 </body>
