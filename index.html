@@ -182,7 +182,7 @@
             <div class="flex items-center justify-between mb-3">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-ios-blue"></span>
-                    Ajouter une dépense du jour
+                    Ajouter une dépense
                 </h2>
                 <span id="dailyTotalBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-ios-blue">
                     Cumul : 0 €
@@ -747,14 +747,12 @@
             }
         }
 
-        function parseAmount(val, allowNegative = false) {
+        function parseAmount(val) {
             if (typeof val === 'number') return val;
             if (!val) return 0;
             const cleaned = String(val).replace(/\s/g, '').replace(',', '.');
             const num = parseFloat(cleaned);
-            if (isNaN(num)) return 0;
-            const rounded = Math.round(num * 100) / 100;
-            return allowNegative ? rounded : rounded;
+            return isNaN(num) ? 0 : Math.round(num * 100) / 100;
         }
 
         function formatEuro(amount) {
@@ -789,7 +787,6 @@
             }, 2400);
         }
 
-        // --- MODIFICATION DIRECTE DU RESTE DISPONIBLE ---
         function computeRawRemaining() {
             const totalIncome = (appState.salary1 || 0) + (appState.salary2 || 0);
             const totalFixed = appState.fixedCharges.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
@@ -812,7 +809,7 @@
 
         function saveRemainingOverride(e) {
             e.preventDefault();
-            const targetAmount = parseAmount(document.getElementById('remainingOverrideInput').value, true);
+            const targetAmount = parseAmount(document.getElementById('remainingOverrideInput').value);
             const baseRemaining = computeRawRemaining();
             appState.balanceAdjustment = Math.round((targetAmount - baseRemaining) * 100) / 100;
             saveState();
@@ -828,7 +825,6 @@
             showToast('Reste disponible remis en calcul automatique');
         }
 
-        // --- RENOMMAGE RAPIDE SUR LA LIGNE ---
         function startInlineRename(id, event) {
             if (event) event.stopPropagation();
             inlineRenamingChargeId = id;
@@ -869,7 +865,6 @@
             }
         }
 
-        // --- CONFIRMATION PAR LIGNE : EFFACER OU RÉINITIALISER ---
         function requestLineAction(id, actionType, event) {
             if (event) event.stopPropagation();
             const charge = appState.fixedCharges.find(c => c.id === id);
@@ -927,7 +922,6 @@
             closeModal('confirmLineActionModal');
         }
 
-        // --- RÉINITIALISER TOUTES LES CHARGES MENSUELLES AVEC CONFIRMATION ---
         function openResetChargesModal() {
             document.getElementById('resetChargesModal').classList.remove('hidden');
         }
@@ -941,7 +935,6 @@
             showToast('Charges mensuelles réinitialisées');
         }
 
-        // --- SCAN PHOTO / OCR DIRECTEMENT SUR IPHONE ---
         function triggerPhotoScan(mode) {
             if (mode === 'camera') {
                 const cam = document.getElementById('cameraInput');
@@ -1230,7 +1223,6 @@
                 remainingEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-green mt-0.5 transition-colors underline decoration-dotted decoration-gray-300 dark:decoration-gray-700 underline-offset-4';
             }
 
-            // Affichage indicateur d'ajustement manuel si actif
             const resetAdjBtn = document.getElementById('resetAdjustmentBtn');
             const adjNotice = document.getElementById('adjustmentNotice');
             if (Math.abs(adjustment) >= 0.01) {
@@ -1243,7 +1235,6 @@
                 adjNotice.classList.add('hidden');
             }
 
-            // Calcul de ce que l'on peut dépenser par jour et par semaine
             const daysLeft = getRemainingDaysInMonth();
             const dailyAllowanceEl = document.getElementById('dailyAllowanceDisplay');
             const weeklyAllowanceEl = document.getElementById('weeklyAllowanceDisplay');
