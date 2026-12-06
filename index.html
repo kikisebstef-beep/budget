@@ -663,7 +663,6 @@
             }, 2400);
         }
 
-        // --- SCAN PHOTO / OCR DIRECTEMENT SUR IPHONE ---
         function triggerPhotoScan(mode) {
             if (mode === 'camera') {
                 const cam = document.getElementById('cameraInput');
@@ -680,7 +679,6 @@
             const file = event.target.files && event.target.files[0];
             if (!file) return;
 
-            // Ouvrir la modale OCR en mode chargement
             const modal = document.getElementById('ocrModal');
             document.getElementById('ocrProgressBox').classList.remove('hidden');
             document.getElementById('ocrResultsBox').classList.add('hidden');
@@ -689,7 +687,6 @@
             document.getElementById('ocrProgressText').textContent = 'Extraction des dates et montants (0%)...';
             modal.classList.remove('hidden');
 
-            // Redimensionner l'image en mémoire pour accélérer la lecture iPhone et libérer la mémoire juste après
             const canvas = document.createElement('canvas');
             const img = new Image();
             const objectUrl = URL.createObjectURL(file);
@@ -718,7 +715,6 @@
                         }
                     });
 
-                    // Libérer le canvas immédiatement (aucune image stockée)
                     canvas.width = 0;
                     canvas.height = 0;
                     event.target.value = '';
@@ -745,7 +741,6 @@
             img.src = objectUrl;
         }
 
-        // Analyse intelligente des lignes d'un relevé bancaire français (dates JJ/MM, JJ/MM/AAAA, libellés, montants -XX,XX €)
         function parseBankLinesFromOcr(text) {
             const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length >= 4);
             const now = new Date();
@@ -760,10 +755,8 @@
             };
 
             lines.forEach(line => {
-                // Ignorer les lignes de solde global
                 if (/solde|ancien solde|nouveau solde|total/i.test(line)) return;
 
-                // 1. Détection d'une date sur la ligne (ex: 05/12/2026, 05/12, 5 déc.)
                 let lineDate = null;
                 const numDateMatch = line.match(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?\b/);
                 if (numDateMatch) {
@@ -790,19 +783,16 @@
                     }
                 }
 
-                // 2. Détection d'un montant (ex: -45,20 € ou 45,20 EUR ou - 12.50)
                 const amountMatches = [...line.matchAll(/([+-]?\s*\d{1,4}(?:[\s.]\d{3})*[,.]\d{2})\s*(?:€|eur)?/gi)];
                 if (amountMatches.length === 0) return;
 
                 const lastMatch = amountMatches[amountMatches.length - 1];
                 const rawNumStr = lastMatch[1].replace(/\s+/g, '');
-                // Ignorer les crédits explicites (+) sauf si aucun signe
                 if (rawNumStr.startsWith('+')) return;
 
                 const numericVal = Math.abs(parseAmount(rawNumStr.replace('-', '')));
                 if (numericVal <= 0 || numericVal > 50000) return;
 
-                // 3. Nettoyage du libellé
                 let label = line
                     .replace(lastMatch[0], '')
                     .replace(/\b\d{1,2}[\/\-.]\d{1,2}(?:[\/\-.]\d{2,4})?\b/g, '')
@@ -918,7 +908,6 @@
             showToast(added > 0 ? `${added} dépense(s) ajoutée(s) depuis la photo` : 'Aucune nouvelle dépense ajoutée');
         }
 
-        // --- RENDU PRINCIPAL ---
         function renderApp(syncSalaryInputs = true) {
             const totalIncome = (appState.salary1 || 0) + (appState.salary2 || 0);
             if (syncSalaryInputs) {
