@@ -110,17 +110,37 @@
 
             <!-- CARTE RÉCAPITULATIVE PRINCIPALE -->
             <div class="bg-white dark:bg-ios-cardDark rounded-2xl p-3.5 shadow-sm border border-gray-200/60 dark:border-gray-800">
-                <div class="flex items-baseline justify-between">
-                    <div>
-                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Reste disponible</span>
-                        <div id="remainingAmount" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-green mt-0.5 transition-colors">
-                            1 845 €
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Reste disponible</span>
+                            <button type="button" onclick="openRemainingEditModal()" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-ios-blue text-[10px] font-bold active:scale-95 transition" title="Modifier le reste disponible">
+                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                </svg>
+                                <span>Modifier</span>
+                            </button>
+                            <button type="button" id="resetAdjustmentBtn" onclick="resetBalanceAdjustment()" class="hidden px-1.5 py-0.5 rounded-md bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-500 dark:text-gray-300 text-[10px] font-semibold active:scale-95 transition" title="Annuler l'ajustement manuel">
+                                Réinit.
+                            </button>
                         </div>
+                        <button type="button" onclick="openRemainingEditModal()" class="text-left focus:outline-none group">
+                            <div id="remainingAmount" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-green mt-0.5 transition-colors underline decoration-dotted decoration-gray-300 dark:decoration-gray-700 underline-offset-4">
+                                1 845 €
+                            </div>
+                        </button>
+                        <p id="adjustmentNotice" class="hidden text-[10px] font-medium text-ios-blue mt-0.5"></p>
                     </div>
-                    <div class="text-right">
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-600 dark:text-gray-300">
-                            <span id="remainingPercent">46%</span> du budget
-                        </span>
+
+                    <!-- CAPACITÉ DE DÉPENSE (REMPLACE LE % DU BUDGET) -->
+                    <div class="text-right shrink-0 bg-ios-bgLight dark:bg-ios-cardDarkSecondary/80 px-2.5 py-2 rounded-xl border border-gray-200/50 dark:border-gray-700/60">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-400">À dépenser</span>
+                        <div id="dailyAllowanceDisplay" class="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white leading-tight mt-0.5">
+                            74 € <span class="text-xs font-semibold text-gray-500">/ jour</span>
+                        </div>
+                        <div id="weeklyAllowanceDisplay" class="text-[11px] font-semibold text-ios-blue mt-0.5">
+                            soit ~517 € / sem.
+                        </div>
                     </div>
                 </div>
 
@@ -358,6 +378,46 @@
 
     </main>
 
+    <!-- MODALE MODIFICATION DU RESTE DISPONIBLE -->
+    <div id="remainingEditModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center">
+        <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet">
+            <div class="w-10 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h3 class="text-lg font-bold">Modifier le reste disponible</h3>
+                    <p id="remainingBaseHint" class="text-xs text-gray-500 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeModal('remainingEditModal')" class="p-1.5 rounded-full bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form onsubmit="saveRemainingOverride(event)" class="space-y-3.5">
+                <div>
+                    <label for="remainingOverrideInput" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Nouveau montant disponible (€)</label>
+                    <div class="relative">
+                        <input type="text" inputmode="decimal" id="remainingOverrideInput" placeholder="0,00" required class="w-full pl-3.5 pr-8 py-3 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary text-xl font-extrabold focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold">€</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-1.5">
+                        Les futures dépenses et charges continueront d'être déduites automatiquement à partir de ce montant.
+                    </p>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="resetBalanceAdjustment(); closeModal('remainingEditModal');" class="px-3.5 py-3 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-700 dark:text-gray-200 font-semibold text-xs active:scale-95 transition">
+                        Calcul auto
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-ios-blue text-white font-semibold text-sm shadow-sm active:scale-[0.99] transition">
+                        Appliquer ce montant
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODALE CONFIRMATION ACTION SUR UNE LIGNE (EFFACER OU RÉINITIALISER) -->
     <div id="confirmLineActionModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center">
         <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet">
@@ -503,7 +563,7 @@
             <p class="text-sm text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">
                 Cette action va :
                 <br>• Remettre toutes vos charges mensuelles en statut <strong class="text-ios-orange">À venir</strong>
-                <br>• Vider l'historique des <strong>dépenses du jour</strong>
+                <br>• Vider l'historique des <strong>dépenses du jour</strong> et remettre l'ajustement de solde à 0
                 <br>• Conserver vos <strong>2 salaires</strong> et votre liste de charges mensuelles.
             </p>
             <div class="flex gap-2.5">
@@ -641,6 +701,7 @@
         const defaultState = {
             salary1: 2000,
             salary2: 2000,
+            balanceAdjustment: 0,
             fixedCharges: getDefaultCharges(),
             dailyExpenses: []
         };
@@ -667,6 +728,7 @@
                     return {
                         salary1: typeof parsed.salary1 === 'number' ? parsed.salary1 : 2000,
                         salary2: typeof parsed.salary2 === 'number' ? parsed.salary2 : 2000,
+                        balanceAdjustment: typeof parsed.balanceAdjustment === 'number' ? parsed.balanceAdjustment : 0,
                         fixedCharges: charges,
                         dailyExpenses: Array.isArray(parsed.dailyExpenses) ? parsed.dailyExpenses : []
                     };
@@ -685,12 +747,14 @@
             }
         }
 
-        function parseAmount(val) {
+        function parseAmount(val, allowNegative = false) {
             if (typeof val === 'number') return val;
             if (!val) return 0;
             const cleaned = String(val).replace(/\s/g, '').replace(',', '.');
             const num = parseFloat(cleaned);
-            return isNaN(num) ? 0 : Math.round(num * 100) / 100;
+            if (isNaN(num)) return 0;
+            const rounded = Math.round(num * 100) / 100;
+            return allowNegative ? rounded : rounded;
         }
 
         function formatEuro(amount) {
@@ -708,6 +772,12 @@
             return dt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
         }
 
+        function getRemainingDaysInMonth() {
+            const now = new Date();
+            const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+            return Math.max(1, (lastDayOfMonth - now.getDate()) + 1);
+        }
+
         let toastTimeout;
         function showToast(msg) {
             const toast = document.getElementById('toast');
@@ -717,6 +787,45 @@
             toastTimeout = setTimeout(() => {
                 toast.classList.add('opacity-0');
             }, 2400);
+        }
+
+        // --- MODIFICATION DIRECTE DU RESTE DISPONIBLE ---
+        function computeRawRemaining() {
+            const totalIncome = (appState.salary1 || 0) + (appState.salary2 || 0);
+            const totalFixed = appState.fixedCharges.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+            const totalDaily = appState.dailyExpenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            return Math.round((totalIncome - (totalFixed + totalDaily)) * 100) / 100;
+        }
+
+        function openRemainingEditModal() {
+            const baseRemaining = computeRawRemaining();
+            const currentRemaining = Math.round((baseRemaining + (appState.balanceAdjustment || 0)) * 100) / 100;
+            document.getElementById('remainingBaseHint').textContent = `Calcul automatique sans ajustement : ${formatEuro(baseRemaining)}`;
+            const input = document.getElementById('remainingOverrideInput');
+            input.value = currentRemaining;
+            document.getElementById('remainingEditModal').classList.remove('hidden');
+            setTimeout(() => {
+                input.focus();
+                input.select();
+            }, 40);
+        }
+
+        function saveRemainingOverride(e) {
+            e.preventDefault();
+            const targetAmount = parseAmount(document.getElementById('remainingOverrideInput').value, true);
+            const baseRemaining = computeRawRemaining();
+            appState.balanceAdjustment = Math.round((targetAmount - baseRemaining) * 100) / 100;
+            saveState();
+            renderApp();
+            closeModal('remainingEditModal');
+            showToast(`Reste disponible fixé à ${formatEuro(targetAmount)}`);
+        }
+
+        function resetBalanceAdjustment() {
+            appState.balanceAdjustment = 0;
+            saveState();
+            renderApp();
+            showToast('Reste disponible remis en calcul automatique');
         }
 
         // --- RENOMMAGE RAPIDE SUR LA LIGNE ---
@@ -1108,20 +1217,51 @@
 
             const totalDaily = appState.dailyExpenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
             const totalExpenses = totalFixed + totalDaily;
-            const remaining = totalIncome - totalExpenses;
+            const adjustment = Number(appState.balanceAdjustment) || 0;
+            const remaining = Math.round(((totalIncome - totalExpenses) + adjustment) * 100) / 100;
 
             const remainingEl = document.getElementById('remainingAmount');
             remainingEl.textContent = formatEuro(remaining);
             if (remaining < 0) {
-                remainingEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-red mt-0.5 transition-colors';
+                remainingEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-red mt-0.5 transition-colors underline decoration-dotted decoration-gray-300 dark:decoration-gray-700 underline-offset-4';
             } else if (remaining < 300) {
-                remainingEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-orange mt-0.5 transition-colors';
+                remainingEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-orange mt-0.5 transition-colors underline decoration-dotted decoration-gray-300 dark:decoration-gray-700 underline-offset-4';
             } else {
-                remainingEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-green mt-0.5 transition-colors';
+                remainingEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-green mt-0.5 transition-colors underline decoration-dotted decoration-gray-300 dark:decoration-gray-700 underline-offset-4';
             }
 
-            const percentRemaining = totalIncome > 0 ? Math.max(0, Math.round((remaining / totalIncome) * 100)) : 0;
-            document.getElementById('remainingPercent').textContent = percentRemaining + '%';
+            // Affichage indicateur d'ajustement manuel si actif
+            const resetAdjBtn = document.getElementById('resetAdjustmentBtn');
+            const adjNotice = document.getElementById('adjustmentNotice');
+            if (Math.abs(adjustment) >= 0.01) {
+                resetAdjBtn.classList.remove('hidden');
+                adjNotice.classList.remove('hidden');
+                const sign = adjustment > 0 ? '+' : '';
+                adjNotice.textContent = `Ajusté manuellement (${sign}${formatEuro(adjustment)})`;
+            } else {
+                resetAdjBtn.classList.add('hidden');
+                adjNotice.classList.add('hidden');
+            }
+
+            // Calcul de ce que l'on peut dépenser par jour et par semaine
+            const daysLeft = getRemainingDaysInMonth();
+            const dailyAllowanceEl = document.getElementById('dailyAllowanceDisplay');
+            const weeklyAllowanceEl = document.getElementById('weeklyAllowanceDisplay');
+
+            if (remaining <= 0) {
+                dailyAllowanceEl.innerHTML = `<span class="text-ios-red">0 €</span> <span class="text-xs font-semibold text-gray-500">/ jour</span>`;
+                weeklyAllowanceEl.textContent = `Budget dépassé (${daysLeft} j. restants)`;
+                weeklyAllowanceEl.className = 'text-[11px] font-semibold text-ios-red mt-0.5';
+            } else {
+                const perDay = remaining / daysLeft;
+                const perWeek = Math.min(remaining, perDay * 7);
+                dailyAllowanceEl.innerHTML = `<span class="text-ios-green">${formatEuro(perDay)}</span> <span class="text-xs font-semibold text-gray-500">/ jour</span>`;
+                weeklyAllowanceEl.textContent = daysLeft >= 7
+                    ? `soit ${formatEuro(perWeek)} / sem. (${daysLeft} j.)`
+                    : `sur les ${daysLeft} derniers jours`;
+                weeklyAllowanceEl.className = 'text-[11px] font-semibold text-ios-blue mt-0.5';
+            }
+
             document.getElementById('totalExpensesDisplay').textContent = formatEuro(totalExpenses);
             document.getElementById('upcomingChargesDisplay').textContent = formatEuro(upcomingFixed);
 
@@ -1393,6 +1533,7 @@
         function confirmNewMonth() {
             appState.fixedCharges.forEach(c => c.paid = false);
             appState.dailyExpenses = [];
+            appState.balanceAdjustment = 0;
             saveState();
             renderApp();
             closeModal('newMonthModal');
@@ -1435,6 +1576,7 @@
                     appState = {
                         salary1: parsed.salary1,
                         salary2: typeof parsed.salary2 === 'number' ? parsed.salary2 : 0,
+                        balanceAdjustment: typeof parsed.balanceAdjustment === 'number' ? parsed.balanceAdjustment : 0,
                         fixedCharges: parsed.fixedCharges.map(c => ({
                             id: c.id || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
                             name: c.name || 'Charge',
