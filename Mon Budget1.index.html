@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <!-- Viewport adapté aux iPhones récents (encoche / Dynamic Island) et blocage du zoom involontaire sur les champs -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- Balises Apple Web App pour installation sur l'écran d'accueil iPhone -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mon Budget">
+    <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    
+    <!-- Icône SVG intégrée pour l'écran d'accueil iOS -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23007AFF'/%3E%3Cstop offset='100%25' stop-color='%2334C759'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='90' y='118' font-family='-apple-system, BlinkMacSystemFont, sans-serif' font-size='90' font-weight='700' fill='white' text-anchor='middle'%3E%E2%82%AC%3C/text%3E%3C/svg%3E">
+    
+    <title>Mon Budget - Suivi Foyer & Dépenses</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'media',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        ios: {
+                            bgLight: '#F2F2F7',
+                            cardLight: '#FFFFFF',
+                            bgDark: '#000000',
+                            cardDark: '#1C1C1E',
+                            cardDarkSecondary: '#2C2C2E',
+                            blue: '#007AFF',
+                            green: '#34C759',
+                            orange: '#FF9500',
+                            red: '#FF3B30',
+                            gray: '#8E8E93'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Gestion des marges sécurisées (Safe Areas) pour encoche iPhone et barre d'accueil du bas */
+        body {
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* Animations douces style iOS */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-sheet {
+            animation: slideUp 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+        }
+
+        /* Masquer les flèches sur les inputs numériques */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Barres de défilement discrètes */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-ios-bgLight dark:bg-ios-bgDark text-gray-900 dark:text-gray-100 font-sans antialiased selection:bg-ios-blue selection:text-white">
+
+    <!-- EN-TÊTE & TABLEAU DE BORD PRINCIPAL (STICKY) -->
+    <header class="sticky top-0 z-30 bg-ios-bgLight/90 dark:bg-ios-bgDark/90 backdrop-blur-xl border-b border-gray-200/70 dark:border-gray-800/80 transition-colors">
+        <div class="max-w-xl mx-auto px-4 pt-3 pb-3">
+            <!-- Barre supérieure titre & actions rapides -->
+            <div class="flex items-center justify-between mb-2.5">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-ios-blue to-ios-green flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                        €
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold leading-tight tracking-tight">Budget du Foyer</h1>
+                        <p id="currentMonthLabel" class="text-[11px] font-medium text-gray-500 dark:text-gray-400 capitalize"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="openInstallModal()" class="p-2 rounded-full bg-white dark:bg-ios-cardDark text-ios-blue shadow-sm border border-gray-200/60 dark:border-gray-800 active:scale-95 transition" title="Installer sur iPhone">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                    </button>
+                    <button type="button" onclick="openBackupModal()" class="p-2 rounded-full bg-white dark:bg-ios-cardDark text-gray-600 dark:text-gray-300 shadow-sm border border-gray-200/60 dark:border-gray-800 active:scale-95 transition" title="Sauvegarde & Import">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- CARTE RÉCAPITULATIVE PRINCIPALE (RESTE DISPONIBLE) -->
+            <div class="bg-white dark:bg-ios-cardDark rounded-2xl p-3.5 shadow-sm border border-gray-200/60 dark:border-gray-800">
+                <div class="flex items-baseline justify-between">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Reste disponible</span>
+                        <div id="remainingAmount" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-green mt-0.5 transition-colors">
+                            1 845 €
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-600 dark:text-gray-300">
+                            <span id="remainingPercent">46%</span> du budget
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Barre de progression visuelle -->
+                <div class="w-full h-2 bg-gray-100 dark:bg-ios-cardDarkSecondary rounded-full overflow-hidden mt-2.5 mb-2.5 flex">
+                    <div id="barPaid" class="bg-ios-blue h-full transition-all duration-300" style="width: 30%" title="Déjà prélevé / dépensé"></div>
+                    <div id="barUpcoming" class="bg-ios-orange/80 h-full transition-all duration-300" style="width: 24%" title="Charges à venir"></div>
+                </div>
+
+                <!-- Indicateurs détaillés (Revenus, Dépenses totales, Déjà prélevé vs À venir) -->
+                <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100 dark:border-gray-800/80 text-xs">
+                    <button type="button" onclick="focusSalariesSection()" class="text-left group active:scale-95 transition rounded-lg focus:outline-none">
+                        <p class="text-gray-400 dark:text-gray-500 text-[11px] flex items-center gap-1">
+                            <span>2 Salaires</span>
+                            <svg class="w-3 h-3 text-ios-blue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                        </p>
+                        <p id="totalIncomeDisplay" class="font-bold text-ios-blue underline decoration-ios-blue/40 underline-offset-2">4 000 €</p>
+                    </button>
+                    <div class="text-center border-x border-gray-100 dark:border-gray-800/80 px-1">
+                        <p class="text-gray-400 dark:text-gray-500 text-[11px]">Total Dépenses</p>
+                        <p id="totalExpensesDisplay" class="font-bold text-gray-800 dark:text-gray-100">2 155 €</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-gray-400 dark:text-gray-500 text-[11px]">Reste à prélever</p>
+                        <p id="upcomingChargesDisplay" class="font-bold text-ios-orange">2 155 €</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="max-w-xl mx-auto px-4 pt-4 space-y-6">
+
+        <!-- SECTION 1 : AJOUT RAPIDE D'UNE DÉPENSE DU JOUR -->
+        <section class="bg-white dark:bg-ios-cardDark rounded-2xl p-4 shadow-sm border border-gray-200/60 dark:border-gray-800">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-ios-blue"></span>
+                    Ajouter une dépense du jour
+                </h2>
+                <span id="dailyTotalBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-ios-blue">
+                    Cumul : 0 €
+                </span>
+            </div>
+
+            <!-- Raccourcis rapides en un tap -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2.5 mb-1">
+                <button type="button" onclick="quickFillExpense('Courses', '🛒')" class="shrink-0 px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-medium flex items-center gap-1.5 active:scale-95 transition">
+                    <span>🛒</span> Courses
+                </button>
+                <button type="button" onclick="quickFillExpense('Essence', '⛽')" class="shrink-0 px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-medium flex items-center gap-1.5 active:scale-95 transition">
+                    <span>⛽</span> Essence
+                </button>
+                <button type="button" onclick="quickFillExpense('Boulangerie', '🥖')" class="shrink-0 px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-medium flex items-center gap-1.5 active:scale-95 transition">
+                    <span>🥖</span> Boulangerie
+                </button>
+                <button type="button" onclick="quickFillExpense('Resto / Sortie', '🍽️')" class="shrink-0 px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-medium flex items-center gap-1.5 active:scale-95 transition">
+                    <span>🍽️</span> Resto
+                </button>
+                <button type="button" onclick="quickFillExpense('Extra', '🛍️')" class="shrink-0 px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-medium flex items-center gap-1.5 active:scale-95 transition">
+                    <span>🛍️</span> Extra
+                </button>
+            </div>
+
+            <form id="dailyExpenseForm" onsubmit="handleAddDailyExpense(event)" class="space-y-2.5">
+                <div class="grid grid-cols-12 gap-2">
+                    <div class="col-span-5 relative">
+                        <input 
+                            type="text" 
+                            inputmode="decimal" 
+                            id="expenseAmount" 
+                            placeholder="0,00" 
+                            required
+                            class="w-full pl-3 pr-7 py-3 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary text-lg font-bold text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ios-blue"
+                        >
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">€</span>
+                    </div>
+                    <div class="col-span-7">
+                        <input 
+                            type="text" 
+                            id="expenseLabel" 
+                            placeholder="Ex: Courses, Café..." 
+                            required
+                            class="w-full px-3.5 py-3 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary text-base text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ios-blue"
+                        >
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-ios-blue hover:bg-blue-600 active:scale-[0.99] text-white font-semibold text-base shadow-sm transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    Déduire ce montant maintenant
+                </button>
+            </form>
+
+            <!-- Liste des dépenses du jour enregistrées -->
+            <div id="dailyExpensesContainer" class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 hidden">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Dépenses ajoutées ce mois-ci</span>
+                    <span id="dailyCountLabel" class="text-xs text-gray-400">0 opération</span>
+                </div>
+                <ul id="dailyExpensesList" class="divide-y divide-gray-100 dark:divide-gray-800 max-h-60 overflow-y-auto">
+                    <!-- Généré dynamiquement en JS -->
+                </ul>
+            </div>
+        </section>
+
+        <!-- SECTION 2 : TABLEAU DES CHARGES MENSUELLES -->
+        <section class="bg-white dark:bg-ios-cardDark rounded-2xl p-4 shadow-sm border border-gray-200/60 dark:border-gray-800">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Charges mensuelles</h2>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Touchez un statut pour le basculer ou une ligne pour modifier</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="openNewMonthModal()" class="px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-600 dark:text-gray-300 text-xs font-semibold active:scale-95 transition">
+                        Nouveau mois
+                    </button>
+                    <button type="button" onclick="openChargeModal()" class="px-3 py-1.5 rounded-xl bg-ios-blue text-white text-xs font-semibold shadow-sm active:scale-95 transition flex items-center gap-1">
+                        <span>+</span> Ajouter
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tableau des charges -->
+            <div class="overflow-x-auto -mx-4 px-4">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-100 dark:border-gray-800 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                            <th class="pb-2">Dépense & Date</th>
+                            <th class="pb-2 text-right">Somme</th>
+                            <th class="pb-2 text-right">Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fixedChargesTableBody" class="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+                        <!-- Généré dynamiquement en JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Sous-total des charges mensuelles -->
+            <div class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs">
+                <span class="text-gray-500 dark:text-gray-400 font-medium">Total charges mensuelles prévues</span>
+                <span id="fixedChargesSubtotal" class="font-bold text-gray-900 dark:text-white text-sm">2 155 €</span>
+            </div>
+        </section>
+
+        <!-- SECTION 3 : LES 2 SALAIRES DU FOYER (MODIFICATION EN DIRECT) -->
+        <section id="salariesSection" class="bg-white dark:bg-ios-cardDark rounded-2xl p-4 shadow-sm border border-gray-200/60 dark:border-gray-800 transition-all">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Revenus du Foyer (2 Salaires)</h2>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Touchez un montant pour le modifier</p>
+                </div>
+                <span id="salariesTotalBadge" class="text-xs font-bold text-ios-green bg-green-50 dark:bg-green-950/50 px-2.5 py-1 rounded-full">
+                    Total : 4 000 €
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <label for="salary1Input" class="block bg-ios-bgLight dark:bg-ios-cardDarkSecondary p-3 rounded-xl border border-transparent focus-within:border-ios-blue focus-within:bg-white dark:focus-within:bg-ios-cardDark transition cursor-text">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Salaire 1</span>
+                        <svg class="w-3.5 h-3.5 text-ios-blue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                    </div>
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            inputmode="decimal" 
+                            id="salary1Input" 
+                            value="2000"
+                            onfocus="this.select()"
+                            oninput="updateSalaries(false)"
+                            onchange="updateSalaries(true)"
+                            onblur="updateSalaries(true)"
+                            class="w-full pr-6 bg-transparent text-xl font-extrabold text-gray-900 dark:text-white focus:outline-none"
+                        >
+                        <span class="absolute right-0 top-1/2 -translate-y-1/2 text-gray-400 font-bold">€</span>
+                    </div>
+                </label>
+
+                <label for="salary2Input" class="block bg-ios-bgLight dark:bg-ios-cardDarkSecondary p-3 rounded-xl border border-transparent focus-within:border-ios-blue focus-within:bg-white dark:focus-within:bg-ios-cardDark transition cursor-text">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Salaire 2</span>
+                        <svg class="w-3.5 h-3.5 text-ios-blue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                    </div>
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            inputmode="decimal" 
+                            id="salary2Input" 
+                            value="2000"
+                            onfocus="this.select()"
+                            oninput="updateSalaries(false)"
+                            onchange="updateSalaries(true)"
+                            onblur="updateSalaries(true)"
+                            class="w-full pr-6 bg-transparent text-xl font-extrabold text-gray-900 dark:text-white focus:outline-none"
+                        >
+                        <span class="absolute right-0 top-1/2 -translate-y-1/2 text-gray-400 font-bold">€</span>
+                    </div>
+                </label>
+            </div>
+            <p class="text-[11px] text-gray-400 mt-2.5 flex items-center gap-1">
+                <svg class="w-3.5 h-3.5 text-ios-green shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+                Recalcul en direct et sauvegarde automatique sur cet iPhone.
+            </p>
+        </section>
+
+    </main>
+
+    <!-- MODALE 1 : AJOUTER / MODIFIER UNE CHARGE MENSUELLE AVEC CALENDRIER -->
+    <div id="chargeModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+        <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet">
+            <div class="w-10 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="chargeModalTitle" class="text-lg font-bold">Nouvelle charge du mois</h3>
+                <button type="button" onclick="closeModal('chargeModal')" class="p-1.5 rounded-full bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="chargeForm" onsubmit="saveCharge(event)" class="space-y-3.5">
+                <input type="hidden" id="editChargeId">
+                
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Nom de la dépense</label>
+                    <input type="text" id="chargeNameInput" placeholder="Ex: Loyer, Internet, Mutuelle..." required class="w-full px-3.5 py-3 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary text-base focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Montant (€)</label>
+                        <input type="text" inputmode="decimal" id="chargeAmountInput" placeholder="0" required class="w-full px-3.5 py-3 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary text-base font-bold focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                    </div>
+                    <div>
+                        <label for="chargeDatePicker" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Date (calendrier)</label>
+                        <input type="date" id="chargeDatePicker" required class="w-full px-3 py-3 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary text-sm font-bold text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-2">
+                    <span class="text-sm font-medium">Déjà prélevé ce mois-ci ?</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="chargePaidInput" class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-ios-green"></div>
+                    </label>
+                </div>
+
+                <div class="pt-3 flex gap-2">
+                    <button type="button" id="deleteChargeBtn" onclick="deleteCurrentCharge()" class="hidden px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/50 text-ios-red font-semibold text-sm active:scale-95 transition">
+                        Supprimer
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-ios-blue text-white font-semibold text-base shadow-sm active:scale-[0.99] transition">
+                        Enregistrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE 2 : NOUVEAU MOIS (CONFIRMATION) -->
+    <div id="newMonthModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+        <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet">
+            <div class="w-10 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <h3 class="text-lg font-bold mb-2">Démarrer un nouveau mois ?</h3>
+            <p class="text-sm text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">
+                Cette action va :
+                <br>• Remettre toutes vos charges mensuelles en statut <strong class="text-ios-orange">À venir</strong>
+                <br>• Vider l'historique des <strong>dépenses du jour</strong>
+                <br>• Conserver vos <strong>2 salaires (4 000 €)</strong> et votre liste de charges mensuelles.
+            </p>
+            <div class="flex gap-2.5">
+                <button type="button" onclick="closeModal('newMonthModal')" class="flex-1 py-3 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary font-semibold text-sm">
+                    Annuler
+                </button>
+                <button type="button" onclick="confirmNewMonth()" class="flex-1 py-3 rounded-xl bg-ios-blue text-white font-semibold text-sm shadow-sm">
+                    Confirmer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE 3 : COMMENT INSTALLER SUR IPHONE -->
+    <div id="installModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+        <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet">
+            <div class="w-10 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold">Installer sur votre iPhone</h3>
+                <button type="button" onclick="closeModal('installModal')" class="p-1.5 rounded-full bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <ol class="space-y-3 text-sm text-gray-700 dark:text-gray-300 mb-5">
+                <li class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-ios-blue text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <span>Ouvrez cette page dans <strong>Safari</strong> sur votre iPhone.</span>
+                </li>
+                <li class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-ios-blue text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <span>Appuyez sur le bouton <strong>Partager</strong> (le carré avec une flèche vers le haut) en bas de l'écran.</span>
+                </li>
+                <li class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-ios-blue text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <span>Faites défiler vers le bas et touchez <strong>« Sur l'écran d'accueil »</strong> puis <strong>Ajouter</strong>.</span>
+                </li>
+            </ol>
+            <button type="button" onclick="closeModal('installModal')" class="w-full py-3 rounded-xl bg-ios-blue text-white font-semibold text-sm">
+                J'ai compris
+            </button>
+        </div>
+    </div>
+
+    <!-- MODALE 4 : SAUVEGARDE & IMPORT RAPIDE DEPUIS PHOTO -->
+    <div id="backupModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+        <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet">
+            <div class="w-10 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold">Sauvegarde & Import Photo</h3>
+                <button type="button" onclick="closeModal('backupModal')" class="p-1.5 rounded-full bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                Collez ici un lot d'opérations généré depuis vos photos de compte (avec date, libellé et montant) pour l'ajouter en un clic, ou une sauvegarde complète pour restaurer.
+            </p>
+            <div class="space-y-2.5">
+                <button type="button" onclick="copyBackupData()" class="w-full py-2.5 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary font-semibold text-xs text-ios-blue flex items-center justify-center gap-2">
+                    Copier ma sauvegarde actuelle (JSON)
+                </button>
+                <div class="pt-2 border-t border-gray-100 dark:border-gray-800">
+                    <textarea id="importJsonArea" rows="3" placeholder='Collez ici les opérations extraites de votre photo (ex: [{"date":"2026-12-05","label":"Carrefour","amount":48.20}]) ou une sauvegarde...' class="w-full p-2.5 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary text-xs focus:outline-none focus:ring-2 focus:ring-ios-blue"></textarea>
+                    <div class="grid grid-cols-2 gap-2 mt-2">
+                        <button type="button" onclick="mergePhotoExpenses()" class="py-2.5 rounded-xl bg-ios-blue text-white font-semibold text-xs active:scale-95 transition">
+                            Ajouter les opérations
+                        </button>
+                        <button type="button" onclick="importBackupData()" class="py-2.5 rounded-xl bg-gray-800 dark:bg-gray-700 text-white font-semibold text-xs active:scale-95 transition">
+                            Restaurer sauvegarde
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION (MESSAGE NON INTRUSIF) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-gray-900/95 dark:bg-white/95 text-white dark:text-gray-900 text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+        Enregistré
+    </div>
+
+    <script>
+        // Clé de stockage local sur l'iPhone
+        const STORAGE_KEY = 'mon_budget_iphone_v1';
+
+        function toIsoDate(year, monthIndex, day) {
+            const maxDay = new Date(year, monthIndex + 1, 0).getDate();
+            const safeDay = Math.min(Math.max(1, Number(day) || 1), maxDay);
+            const m = String(monthIndex + 1).padStart(2, '0');
+            const d = String(safeDay).padStart(2, '0');
+            return `${year}-${m}-${d}`;
+        }
+
+        function getTodayIso() {
+            const n = new Date();
+            return toIsoDate(n.getFullYear(), n.getMonth(), n.getDate());
+        }
+
+        // Extrait une date 'YYYY-MM-DD' pour une charge mensuelle
+        function normalizeChargeDate(charge) {
+            if (charge.date && /^\d{4}-\d{2}-\d{2}$/.test(charge.date)) {
+                return charge.date;
+            }
+            const now = new Date();
+            let day = 5;
+            if (typeof charge.dayOfMonth === 'number' && charge.dayOfMonth >= 1 && charge.dayOfMonth <= 31) {
+                day = charge.dayOfMonth;
+            } else if (charge.dateLabel) {
+                const match = String(charge.dateLabel).match(/\d{1,2}/);
+                if (match) {
+                    const num = parseInt(match[0], 10);
+                    if (num >= 1 && num <= 31) day = num;
+                }
+            }
+            return toIsoDate(now.getFullYear(), now.getMonth(), day);
+        }
+
+        // État initial par défaut (pré-rempli avec vos données et dates réelles)
+        const defaultState = {
+            salary1: 2000,
+            salary2: 2000,
+            fixedCharges: [
+                { id: 'c1', name: 'Loyer / Crédit immobilier', amount: 1115, date: toIsoDate(new Date().getFullYear(), new Date().getMonth(), 5), paid: false },
+                { id: 'c2', name: 'Électricité, Gaz & Box Internet', amount: 180, date: toIsoDate(new Date().getFullYear(), new Date().getMonth(), 10), paid: false },
+                { id: 'c3', name: 'Assurances & Abonnements', amount: 150, date: toIsoDate(new Date().getFullYear(), new Date().getMonth(), 15), paid: false },
+                { id: 'c4', name: 'Courses mensuelles prévues', amount: 550, date: toIsoDate(new Date().getFullYear(), new Date().getMonth(), 1), paid: false },
+                { id: 'c5', name: 'Carburant & Transports', amount: 160, date: toIsoDate(new Date().getFullYear(), new Date().getMonth(), 20), paid: false }
+            ],
+            dailyExpenses: []
+        };
+
+        let appState = loadState();
+
+        // Chargement depuis localStorage avec gestion d'erreur
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    const charges = Array.isArray(parsed.fixedCharges)
+                        ? parsed.fixedCharges.map(c => ({
+                            id: c.id || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                            name: c.name || 'Charge',
+                            amount: Number(c.amount) || 0,
+                            date: normalizeChargeDate(c),
+                            paid: Boolean(c.paid)
+                        }))
+                        : defaultState.fixedCharges;
+
+                    return {
+                        salary1: typeof parsed.salary1 === 'number' ? parsed.salary1 : 2000,
+                        salary2: typeof parsed.salary2 === 'number' ? parsed.salary2 : 2000,
+                        fixedCharges: charges,
+                        dailyExpenses: Array.isArray(parsed.dailyExpenses) ? parsed.dailyExpenses : []
+                    };
+                }
+            } catch (e) {
+                console.error('Erreur lecture sauvegarde:', e);
+            }
+            return JSON.parse(JSON.stringify(defaultState));
+        }
+
+        // Sauvegarde automatique dans localStorage
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('Erreur de sauvegarde locale');
+            }
+        }
+
+        // Utilitaire pour analyser les nombres saisis avec virgule ou point
+        function parseAmount(val) {
+            if (typeof val === 'number') return val;
+            if (!val) return 0;
+            const cleaned = String(val).replace(/\s/g, '').replace(',', '.');
+            const num = parseFloat(cleaned);
+            return isNaN(num) ? 0 : Math.round(num * 100) / 100;
+        }
+
+        // Formatage monétaire français (ex: 1 845 € ou 12,50 €)
+        function formatEuro(amount) {
+            const hasDecimals = Math.round(amount * 100) % 100 !== 0;
+            return amount.toLocaleString('fr-FR', {
+                minimumFractionDigits: hasDecimals ? 2 : 0,
+                maximumFractionDigits: 2
+            }) + ' €';
+        }
+
+        // Formate une date 'YYYY-MM-DD' en français lisible (ex: '5 déc. 2026')
+        function formatChargeDate(isoDate) {
+            const safeIso = normalizeChargeDate({ date: isoDate });
+            const [y, m, d] = safeIso.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            return dt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        // Affichage d'une notification discrète en bas d'écran
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // Mise à jour globale de toute l'interface et des calculs
+        function renderApp(syncSalaryInputs = true) {
+            // 1. Calculs des revenus
+            const totalIncome = (appState.salary1 || 0) + (appState.salary2 || 0);
+            if (syncSalaryInputs) {
+                document.getElementById('salary1Input').value = appState.salary1;
+                document.getElementById('salary2Input').value = appState.salary2;
+            }
+            document.getElementById('salariesTotalBadge').textContent = 'Total : ' + formatEuro(totalIncome);
+            document.getElementById('totalIncomeDisplay').textContent = formatEuro(totalIncome);
+
+            // 2. Calculs des charges mensuelles et dépenses du jour
+            let totalFixed = 0;
+            let paidFixed = 0;
+            let upcomingFixed = 0;
+
+            appState.fixedCharges.forEach(c => {
+                const amt = Number(c.amount) || 0;
+                totalFixed += amt;
+                if (c.paid) {
+                    paidFixed += amt;
+                } else {
+                    upcomingFixed += amt;
+                }
+            });
+
+            const totalDaily = appState.dailyExpenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            const totalExpenses = totalFixed + totalDaily;
+            const remaining = totalIncome - totalExpenses;
+
+            // 3. Mise à jour du tableau de bord supérieur
+            const remainingEl = document.getElementById('remainingAmount');
+            remainingEl.textContent = formatEuro(remaining);
+            if (remaining < 0) {
+                remainingEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-red mt-0.5 transition-colors';
+            } else if (remaining < 300) {
+                remainingEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-orange mt-0.5 transition-colors';
+            } else {
+                remainingEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-ios-green mt-0.5 transition-colors';
+            }
+
+            const percentRemaining = totalIncome > 0 ? Math.max(0, Math.round((remaining / totalIncome) * 100)) : 0;
+            document.getElementById('remainingPercent').textContent = percentRemaining + '%';
+            document.getElementById('totalExpensesDisplay').textContent = formatEuro(totalExpenses);
+            document.getElementById('upcomingChargesDisplay').textContent = formatEuro(upcomingFixed);
+
+            // Barre de progression (Déjà prélevé + dépenses du jour vs À venir)
+            const alreadySpent = paidFixed + totalDaily;
+            const paidPct = totalIncome > 0 ? Math.min(100, (alreadySpent / totalIncome) * 100) : 0;
+            const upcomingPct = totalIncome > 0 ? Math.min(100 - paidPct, (upcomingFixed / totalIncome) * 100) : 0;
+            document.getElementById('barPaid').style.width = paidPct + '%';
+            document.getElementById('barUpcoming').style.width = upcomingPct + '%';
+
+            // 4. Rendu du tableau des charges mensuelles
+            const tbody = document.getElementById('fixedChargesTableBody');
+            tbody.innerHTML = '';
+
+            if (appState.fixedCharges.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-6 text-center text-xs text-gray-400">
+                            Aucune charge mensuelle enregistrée. Appuyez sur « + Ajouter ».
+                        </td>
+                    </tr>
+                `;
+            } else {
+                const sortedCharges = [...appState.fixedCharges].sort((a, b) =>
+                    normalizeChargeDate(a).localeCompare(normalizeChargeDate(b))
+                );
+                sortedCharges.forEach(charge => {
+                    const effDate = normalizeChargeDate(charge);
+                    const tr = document.createElement('tr');
+                    tr.className = 'group active:bg-gray-50 dark:active:bg-ios-cardDarkSecondary/60 transition';
+                    tr.innerHTML = `
+                        <td class="py-3 pr-2 cursor-pointer" onclick="openChargeModal('${escapeHtml(charge.id)}')">
+                            <div class="font-semibold text-gray-900 dark:text-gray-100 leading-snug ${charge.paid ? 'line-through text-gray-400 dark:text-gray-500' : ''}">
+                                ${escapeHtml(charge.name)}
+                            </div>
+                            <div class="text-[11px] text-gray-400 mt-0.5">
+                                ${escapeHtml(formatChargeDate(effDate))}
+                            </div>
+                        </td>
+                        <td class="py-3 px-2 text-right font-bold whitespace-nowrap cursor-pointer ${charge.paid ? 'text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-white'}" onclick="openChargeModal('${escapeHtml(charge.id)}')">
+                            ${formatEuro(charge.amount)}
+                        </td>
+                        <td class="py-3 pl-2 text-right whitespace-nowrap">
+                            <button type="button" onclick="toggleChargePaid('${escapeHtml(charge.id)}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition active:scale-95 ${
+                                charge.paid 
+                                ? 'bg-green-100 dark:bg-green-950/70 text-ios-green' 
+                                : 'bg-orange-100 dark:bg-orange-950/70 text-ios-orange'
+                            }">
+                                ${charge.paid ? '✓ Prélevé' : 'À venir'}
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            document.getElementById('fixedChargesSubtotal').textContent = formatEuro(totalFixed);
+
+            // 5. Rendu des dépenses du jour
+            document.getElementById('dailyTotalBadge').textContent = 'Cumul : ' + formatEuro(totalDaily);
+            const dailyContainer = document.getElementById('dailyExpensesContainer');
+            const dailyList = document.getElementById('dailyExpensesList');
+            const dailyCountLabel = document.getElementById('dailyCountLabel');
+
+            if (appState.dailyExpenses.length === 0) {
+                dailyContainer.classList.add('hidden');
+            } else {
+                dailyContainer.classList.remove('hidden');
+                dailyCountLabel.textContent = appState.dailyExpenses.length + (appState.dailyExpenses.length > 1 ? ' opérations' : ' opération');
+                dailyList.innerHTML = '';
+
+                appState.dailyExpenses.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'py-2.5 flex items-center justify-between gap-2';
+                    li.innerHTML = `
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">${escapeHtml(item.label)}</p>
+                            <p class="text-[11px] text-gray-400">${escapeHtml(item.dateStr)}</p>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="text-sm font-bold text-ios-red">-${formatEuro(item.amount)}</span>
+                            <button type="button" onclick="deleteDailyExpense('${escapeHtml(item.id)}')" class="p-1.5 rounded-lg bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-400 hover:text-ios-red active:scale-90 transition" title="Supprimer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                    dailyList.appendChild(li);
+                });
+            }
+        }
+
+        // Sécurisation affichage HTML
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Aller directement aux champs des 2 salaires depuis le tableau de bord
+        function focusSalariesSection() {
+            const section = document.getElementById('salariesSection');
+            const input1 = document.getElementById('salary1Input');
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => {
+                input1.focus();
+                input1.select();
+            }, 250);
+        }
+
+        // Mise à jour des 2 salaires (en direct pendant la frappe + validation finale)
+        function updateSalaries(finalize = true) {
+            const s1 = parseAmount(document.getElementById('salary1Input').value);
+            const s2 = parseAmount(document.getElementById('salary2Input').value);
+            appState.salary1 = s1;
+            appState.salary2 = s2;
+            saveState();
+            renderApp(finalize);
+            if (finalize) {
+                showToast(`Revenus : ${formatEuro(s1 + s2)} enregistrés`);
+            }
+        }
+
+        // Raccourci rapide pour remplir le libellé de dépense du jour
+        function quickFillExpense(label, emoji) {
+            const labelInput = document.getElementById('expenseLabel');
+            const amountInput = document.getElementById('expenseAmount');
+            labelInput.value = `${emoji} ${label}`;
+            amountInput.focus();
+        }
+
+        // Ajout d'une dépense du jour
+        function handleAddDailyExpense(e) {
+            e.preventDefault();
+            const amountInput = document.getElementById('expenseAmount');
+            const labelInput = document.getElementById('expenseLabel');
+
+            const amount = parseAmount(amountInput.value);
+            const label = labelInput.value.trim();
+
+            if (amount <= 0 || !label) {
+                showToast('Indiquez un montant valide');
+                return;
+            }
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + 
+                            ' à ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+            appState.dailyExpenses.unshift({
+                id: 'd_' + Date.now(),
+                label: label,
+                amount: amount,
+                dateStr: dateStr
+            });
+
+            saveState();
+            renderApp();
+
+            amountInput.value = '';
+            labelInput.value = '';
+            amountInput.blur();
+            showToast(`-${formatEuro(amount)} déduits du budget`);
+        }
+
+        // Suppression d'une dépense du jour
+        function deleteDailyExpense(id) {
+            appState.dailyExpenses = appState.dailyExpenses.filter(d => d.id !== id);
+            saveState();
+            renderApp();
+            showToast('Dépense supprimée');
+        }
+
+        // Basculer le statut Prélevé / À venir d'une charge mensuelle
+        function toggleChargePaid(id) {
+            const charge = appState.fixedCharges.find(c => c.id === id);
+            if (charge) {
+                charge.paid = !charge.paid;
+                saveState();
+                renderApp();
+                showToast(charge.paid ? 'Marqué comme prélevé' : 'Remis en « À venir »');
+            }
+        }
+
+        // Ouvrir la modale d'ajout ou édition d'une charge mensuelle avec le calendrier de date
+        function openChargeModal(id = null) {
+            const modal = document.getElementById('chargeModal');
+            const title = document.getElementById('chargeModalTitle');
+            const deleteBtn = document.getElementById('deleteChargeBtn');
+            const datePicker = document.getElementById('chargeDatePicker');
+
+            if (id) {
+                const charge = appState.fixedCharges.find(c => c.id === id);
+                if (!charge) return;
+                title.textContent = 'Modifier la dépense';
+                document.getElementById('editChargeId').value = charge.id;
+                document.getElementById('chargeNameInput').value = charge.name;
+                document.getElementById('chargeAmountInput').value = charge.amount;
+                datePicker.value = normalizeChargeDate(charge);
+                document.getElementById('chargePaidInput').checked = charge.paid;
+                deleteBtn.classList.remove('hidden');
+            } else {
+                title.textContent = 'Nouvelle charge du mois';
+                document.getElementById('editChargeId').value = '';
+                document.getElementById('chargeNameInput').value = '';
+                document.getElementById('chargeAmountInput').value = '';
+                datePicker.value = getTodayIso();
+                document.getElementById('chargePaidInput').checked = false;
+                deleteBtn.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        // Enregistrer une charge mensuelle (ajout ou modification)
+        function saveCharge(e) {
+            e.preventDefault();
+            const id = document.getElementById('editChargeId').value;
+            const name = document.getElementById('chargeNameInput').value.trim();
+            const amount = parseAmount(document.getElementById('chargeAmountInput').value);
+            const chosenDate = document.getElementById('chargeDatePicker').value || getTodayIso();
+            const paid = document.getElementById('chargePaidInput').checked;
+
+            if (!name || amount < 0) return;
+
+            if (id) {
+                const index = appState.fixedCharges.findIndex(c => c.id === id);
+                if (index !== -1) {
+                    appState.fixedCharges[index] = { id, name, amount, date: chosenDate, paid };
+                }
+            } else {
+                appState.fixedCharges.push({
+                    id: 'c_' + Date.now(),
+                    name,
+                    amount,
+                    date: chosenDate,
+                    paid
+                });
+            }
+
+            saveState();
+            renderApp();
+            closeModal('chargeModal');
+            showToast('Charge enregistrée');
+        }
+
+        // Supprimer la charge en cours d'édition
+        function deleteCurrentCharge() {
+            const id = document.getElementById('editChargeId').value;
+            if (!id) return;
+            appState.fixedCharges = appState.fixedCharges.filter(c => c.id !== id);
+            saveState();
+            renderApp();
+            closeModal('chargeModal');
+            showToast('Charge supprimée');
+        }
+
+        // Nouveau mois : remise à zéro des statuts et dépenses du jour
+        function openNewMonthModal() {
+            document.getElementById('newMonthModal').classList.remove('hidden');
+        }
+
+        function confirmNewMonth() {
+            appState.fixedCharges.forEach(c => c.paid = false);
+            appState.dailyExpenses = [];
+            saveState();
+            renderApp();
+            closeModal('newMonthModal');
+            showToast('Nouveau mois initialisé !');
+        }
+
+        // Gestion des modales
+        function openInstallModal() {
+            document.getElementById('installModal').classList.remove('hidden');
+        }
+
+        function openBackupModal() {
+            document.getElementById('backupModal').classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // Copie sauvegarde JSON via méthode compatible iFrame / Safari
+        function copyBackupData() {
+            const jsonStr = JSON.stringify(appState);
+            const tempInput = document.createElement('textarea');
+            tempInput.value = jsonStr;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('Sauvegarde copiée dans le presse-papiers');
+            } catch (err) {
+                showToast('Impossible de copier automatiquement');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // Fusion rapide d'opérations extraites d'une photo (sans doublon)
+        function mergePhotoExpenses() {
+            const raw = document.getElementById('importJsonArea').value.trim();
+            if (!raw) return;
+            try {
+                const parsed = JSON.parse(raw);
+                const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.dailyExpenses) ? parsed.dailyExpenses : null);
+                if (!list) {
+                    showToast('Format d\'opérations invalide');
+                    return;
+                }
+
+                let addedCount = 0;
+                list.forEach((item, idx) => {
+                    const amount = Math.abs(parseAmount(item.amount));
+                    const label = String(item.label || item.name || 'Opération').trim();
+                    if (amount <= 0 || !label) return;
+
+                    const isoDate = (item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date))
+                        ? item.date
+                        : getTodayIso();
+                    const dateStr = item.dateStr || formatChargeDate(isoDate);
+
+                    const isDuplicate = appState.dailyExpenses.some(existing =>
+                        existing.label.toLowerCase() === label.toLowerCase() &&
+                        Number(existing.amount) === amount &&
+                        existing.dateStr === dateStr
+                    );
+
+                    if (!isDuplicate) {
+                        appState.dailyExpenses.unshift({
+                            id: 'p_' + Date.now() + '_' + idx,
+                            label: label,
+                            amount: amount,
+                            dateStr: dateStr
+                        });
+                        addedCount++;
+                    }
+                });
+
+                saveState();
+                renderApp();
+                closeModal('backupModal');
+                document.getElementById('importJsonArea').value = '';
+                showToast(`${addedCount} opération(s) ajoutée(s)`);
+            } catch (e) {
+                showToast('Texte JSON invalide');
+            }
+        }
+
+        // Restauration JSON complète
+        function importBackupData() {
+            const raw = document.getElementById('importJsonArea').value.trim();
+            if (!raw) return;
+            try {
+                const parsed = JSON.parse(raw);
+                if (typeof parsed.salary1 === 'number' && Array.isArray(parsed.fixedCharges)) {
+                    appState = {
+                        salary1: parsed.salary1,
+                        salary2: typeof parsed.salary2 === 'number' ? parsed.salary2 : 0,
+                        fixedCharges: parsed.fixedCharges.map(c => ({
+                            id: c.id || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                            name: c.name || 'Charge',
+                            amount: Number(c.amount) || 0,
+                            date: normalizeChargeDate(c),
+                            paid: Boolean(c.paid)
+                        })),
+                        dailyExpenses: Array.isArray(parsed.dailyExpenses) ? parsed.dailyExpenses : []
+                    };
+                    saveState();
+                    renderApp();
+                    closeModal('backupModal');
+                    document.getElementById('importJsonArea').value = '';
+                    showToast('Données restaurées avec succès');
+                } else {
+                    showToast('Format de sauvegarde invalide');
+                }
+            } catch (e) {
+                showToast('Texte JSON invalide');
+            }
+        }
+
+        // Initialisation au chargement de la page
+        window.addEventListener('DOMContentLoaded', () => {
+            const now = new Date();
+            document.getElementById('currentMonthLabel').textContent = 
+                now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+            renderApp();
+        });
+    </script>
+</body>
+</html>
