@@ -157,37 +157,17 @@
     <!-- CONTENU PRINCIPAL -->
     <main class="max-w-xl mx-auto px-4 pt-4 space-y-6">
 
-        <!-- SECTION 1 : AJOUT RAPIDE D'UNE DÉPENSE DU JOUR + SCAN PHOTO -->
+        <!-- SECTION 1 : AJOUT RAPIDE D'UNE DÉPENSE DU JOUR -->
         <section class="bg-white dark:bg-ios-cardDark rounded-2xl p-4 shadow-sm border border-gray-200/60 dark:border-gray-800">
             <div class="flex items-center justify-between mb-3">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-ios-blue"></span>
-                    Ajouter une dépense
+                    Ajouter une dépense du jour
                 </h2>
                 <span id="dailyTotalBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-ios-blue">
                     Cumul : 0 €
                 </span>
             </div>
-
-            <!-- BOUTONS SCAN PHOTO / CAPTURE BANCAIRE DIRECTEMENT DANS L'APPLI -->
-            <div class="grid grid-cols-2 gap-2 mb-3">
-                <button type="button" onclick="triggerPhotoScan('camera')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-ios-blue to-blue-600 text-white text-xs font-semibold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-1.5">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                    <span>Prendre photo compte</span>
-                </button>
-                <button type="button" onclick="triggerPhotoScan('gallery')" class="py-2.5 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-ios-blue border border-ios-blue/20 text-xs font-semibold active:scale-[0.98] transition flex items-center justify-center gap-1.5">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                    </svg>
-                    <span>Importer capture écran</span>
-                </button>
-            </div>
-            <!-- Inputs cachés : capture directe (ne sauve pas dans Photos) & photothèque -->
-            <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelected(event, 'camera')">
-            <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleImageSelected(event, 'gallery')">
 
             <!-- Raccourcis rapides en un tap -->
             <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2.5 mb-1">
@@ -250,9 +230,9 @@
             </div>
         </section>
 
-        <!-- SECTION 2 : TABLEAU DES CHARGES MENSUELLES -->
+        <!-- SECTION 2 : TABLEAU DES CHARGES MENSUELLES + SCAN PHOTO / GALERIE -->
         <section class="bg-white dark:bg-ios-cardDark rounded-2xl p-4 shadow-sm border border-gray-200/60 dark:border-gray-800">
-            <div class="flex items-center justify-between mb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Charges mensuelles</h2>
                     <p class="text-[11px] text-gray-400 mt-0.5">Touchez un statut pour le basculer ou une ligne pour modifier</p>
@@ -266,6 +246,25 @@
                     </button>
                 </div>
             </div>
+
+            <!-- Boutons Photo / Galerie dédiés aux charges mensuelles -->
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <button type="button" onclick="triggerPhotoScan('camera')" class="py-2 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-ios-blue border border-ios-blue/20 text-xs font-semibold active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span>Photo charges</span>
+                </button>
+                <button type="button" onclick="triggerPhotoScan('gallery')" class="py-2 px-3 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-700 dark:text-gray-200 text-xs font-semibold active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span>Galerie photo</span>
+                </button>
+            </div>
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelected(event, 'camera')">
+            <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleImageSelected(event, 'gallery')">
 
             <div class="overflow-x-auto -mx-4 px-4">
                 <table class="w-full text-left border-collapse">
@@ -356,13 +355,13 @@
 
     </main>
 
-    <!-- MODALE OCR : RÉSULTAT DE LA LECTURE PHOTO -->
+    <!-- MODALE OCR : RÉSULTAT DE LA LECTURE PHOTO POUR CHARGES MENSUELLES -->
     <div id="ocrModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
         <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet max-h-[90vh] flex flex-col">
             <div class="w-10 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4 sm:hidden shrink-0"></div>
             <div class="flex items-center justify-between mb-3 shrink-0">
                 <div>
-                    <h3 class="text-lg font-bold">Lecture de votre photo</h3>
+                    <h3 class="text-lg font-bold">Lecture photo — Charges mensuelles</h3>
                     <p id="ocrStatusSubtitle" class="text-xs text-gray-500">Analyse en cours sur l'iPhone...</p>
                 </div>
                 <button type="button" onclick="closeOcrModal()" class="p-1.5 rounded-full bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-500">
@@ -379,10 +378,10 @@
                 <p class="text-[11px] text-gray-400">La photo est lue en mémoire locale et ne sera pas conservée dans l'application.</p>
             </div>
 
-            <!-- Liste des opérations extraites modifiables avant validation -->
+            <!-- Liste des charges extraites modifiables avant validation -->
             <div id="ocrResultsBox" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1">
                 <div id="ocrGalleryReminder" class="hidden p-2.5 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/70 dark:border-orange-800/60 text-[11px] text-orange-800 dark:text-orange-200">
-                    Pensez à supprimer la capture d'écran dans votre application <strong>Photos</strong> après avoir validé l'ajout.
+                    Pensez à supprimer la photo dans votre application <strong>Photos</strong> après avoir validé l'ajout.
                 </div>
                 <div id="ocrDetectedList" class="space-y-2">
                 </div>
@@ -397,7 +396,7 @@
                     Annuler
                 </button>
                 <button type="button" onclick="confirmOcrImport()" class="flex-1 py-3 rounded-xl bg-ios-blue text-white text-sm font-semibold shadow-sm active:scale-[0.99] transition">
-                    Tout ajouter au budget
+                    Ajouter aux charges
                 </button>
             </div>
         </div>
@@ -463,7 +462,7 @@
             <p class="text-sm text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">
                 Cette action va :
                 <br>• Remettre toutes vos charges mensuelles en statut <strong class="text-ios-orange">À venir</strong>
-                <br>• Vider l'historique des <strong>dépenses du mois</strong>
+                <br>• Vider l'historique des <strong>dépenses du jour</strong>
                 <br>• Conserver vos <strong>2 salaires</strong> et votre liste de charges mensuelles.
             </p>
             <div class="flex gap-2.5">
@@ -726,7 +725,7 @@
                     canvas.width = 0;
                     canvas.height = 0;
                     event.target.value = '';
-                    ocrItems = [{ date: getTodayIso(), label: '', amount: '' }];
+                    ocrItems = [{ date: getTodayIso(), label: '', amount: '', paid: false }];
                     renderOcrResults(sourceMode, true);
                 }
             };
@@ -800,12 +799,13 @@
                     .replace(/\s{2,}/g, ' ')
                     .trim();
 
-                if (label.length < 2) label = 'Dépense bancaire';
+                if (label.length < 2) label = 'Charge mensuelle';
 
                 extracted.push({
                     date: lineDate || lastDetectedDate,
                     label: label.slice(0, 45),
-                    amount: numericVal
+                    amount: numericVal,
+                    paid: false
                 });
             });
 
@@ -825,12 +825,12 @@
             }
 
             if (hadError) {
-                document.getElementById('ocrStatusSubtitle').textContent = 'Saisissez ou corrigez la ligne ci-dessous';
+                document.getElementById('ocrStatusSubtitle').textContent = 'Saisissez ou corrigez la charge ci-dessous';
             } else if (ocrItems.length === 0) {
                 document.getElementById('ocrStatusSubtitle').textContent = 'Aucune ligne détectée automatiquement — ajoutez-la ci-dessous';
-                ocrItems = [{ date: getTodayIso(), label: '', amount: '' }];
+                ocrItems = [{ date: getTodayIso(), label: '', amount: '', paid: false }];
             } else {
-                document.getElementById('ocrStatusSubtitle').textContent = `${ocrItems.length} opération(s) détectée(s) — vérifiez avant d'ajouter`;
+                document.getElementById('ocrStatusSubtitle').textContent = `${ocrItems.length} charge(s) détectée(s) — vérifiez avant d'ajouter`;
             }
 
             const container = document.getElementById('ocrDetectedList');
@@ -841,7 +841,7 @@
                 card.className = 'p-2.5 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary space-y-2';
                 card.innerHTML = `
                     <div class="flex items-center gap-2">
-                        <input type="text" value="${escapeHtml(item.label)}" placeholder="Libellé (ex: Carrefour)" oninput="ocrItems[${idx}].label = this.value" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-ios-cardDark text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                        <input type="text" value="${escapeHtml(item.label)}" placeholder="Nom de la charge (ex: Loyer)" oninput="ocrItems[${idx}].label = this.value" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-ios-cardDark text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-ios-blue">
                         <button type="button" onclick="removeOcrRow(${idx})" class="p-1.5 rounded-lg text-gray-400 hover:text-ios-red" title="Retirer cette ligne">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -855,13 +855,17 @@
                             <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-bold">€</span>
                         </div>
                     </div>
+                    <label class="flex items-center justify-between pt-0.5 text-[11px] text-gray-600 dark:text-gray-300 cursor-pointer">
+                        <span>Déjà prélevé ?</span>
+                        <input type="checkbox" ${item.paid ? 'checked' : ''} onchange="ocrItems[${idx}].paid = this.checked" class="rounded text-ios-green focus:ring-ios-green">
+                    </label>
                 `;
                 container.appendChild(card);
             });
         }
 
         function addEmptyOcrRow() {
-            ocrItems.push({ date: getTodayIso(), label: '', amount: '' });
+            ocrItems.push({ date: getTodayIso(), label: '', amount: '', paid: false });
             renderOcrResults('camera');
         }
 
@@ -883,20 +887,20 @@
                 if (amt <= 0 || !lbl) return;
 
                 const isoDate = (item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) ? item.date : getTodayIso();
-                const dateStr = formatChargeDate(isoDate);
 
-                const isDuplicate = appState.dailyExpenses.some(ex =>
-                    ex.label.toLowerCase() === lbl.toLowerCase() &&
-                    Number(ex.amount) === amt &&
-                    ex.dateStr === dateStr
+                const isDuplicate = appState.fixedCharges.some(c =>
+                    c.name.toLowerCase() === lbl.toLowerCase() &&
+                    Number(c.amount) === amt &&
+                    normalizeChargeDate(c) === isoDate
                 );
 
                 if (!isDuplicate) {
-                    appState.dailyExpenses.unshift({
-                        id: 'ocr_' + Date.now() + '_' + idx,
-                        label: lbl,
+                    appState.fixedCharges.push({
+                        id: 'ocr_c_' + Date.now() + '_' + idx,
+                        name: lbl,
                         amount: amt,
-                        dateStr: dateStr
+                        date: isoDate,
+                        paid: Boolean(item.paid)
                     });
                     added++;
                 }
@@ -905,7 +909,7 @@
             saveState();
             renderApp();
             closeOcrModal();
-            showToast(added > 0 ? `${added} dépense(s) ajoutée(s) depuis la photo` : 'Aucune nouvelle dépense ajoutée');
+            showToast(added > 0 ? `${added} charge(s) ajoutée(s)` : 'Aucune nouvelle charge ajoutée');
         }
 
         function renderApp(syncSalaryInputs = true) {
