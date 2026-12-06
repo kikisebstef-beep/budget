@@ -2,7 +2,6 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <!-- Viewport adapté aux iPhones récents (encoche / Dynamic Island) et blocage du zoom involontaire sur les champs -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     
     <!-- Balises Apple Web App pour installation sur l'écran d'accueil iPhone -->
@@ -12,13 +11,15 @@
     <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
     
-    <!-- Icône SVG intégrée pour l'écran d'accueil iOS -->
+    <!-- Icône SVG intégrée -->
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23007AFF'/%3E%3Cstop offset='100%25' stop-color='%2334C759'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='90' y='118' font-family='-apple-system, BlinkMacSystemFont, sans-serif' font-size='90' font-weight='700' fill='white' text-anchor='middle'%3E%E2%82%AC%3C/text%3E%3C/svg%3E">
     
     <title>Mon Budget - Suivi Foyer & Dépenses</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tesseract.js pour lecture OCR directe sur iPhone sans serveur -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'media',
@@ -47,15 +48,12 @@
     </script>
 
     <style>
-        /* Gestion des marges sécurisées (Safe Areas) pour encoche iPhone et barre d'accueil du bas */
         body {
             padding-top: env(safe-area-inset-top);
             padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
             -webkit-tap-highlight-color: transparent;
             overscroll-behavior-y: none;
         }
-
-        /* Animations douces style iOS */
         @keyframes slideUp {
             from { transform: translateY(100%); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
@@ -63,8 +61,6 @@
         .animate-sheet {
             animation: slideUp 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
         }
-
-        /* Masquer les flèches sur les inputs numériques */
         input[type=number]::-webkit-inner-spin-button, 
         input[type=number]::-webkit-outer-spin-button { 
             -webkit-appearance: none; 
@@ -73,8 +69,6 @@
         input[type=number] {
             -moz-appearance: textfield;
         }
-
-        /* Barres de défilement discrètes */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -86,10 +80,9 @@
 </head>
 <body class="bg-ios-bgLight dark:bg-ios-bgDark text-gray-900 dark:text-gray-100 font-sans antialiased selection:bg-ios-blue selection:text-white">
 
-    <!-- EN-TÊTE & TABLEAU DE BORD PRINCIPAL (STICKY) -->
+    <!-- EN-TÊTE & TABLEAU DE BORD PRINCIPAL -->
     <header class="sticky top-0 z-30 bg-ios-bgLight/90 dark:bg-ios-bgDark/90 backdrop-blur-xl border-b border-gray-200/70 dark:border-gray-800/80 transition-colors">
         <div class="max-w-xl mx-auto px-4 pt-3 pb-3">
-            <!-- Barre supérieure titre & actions rapides -->
             <div class="flex items-center justify-between mb-2.5">
                 <div class="flex items-center gap-2">
                     <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-ios-blue to-ios-green flex items-center justify-center text-white font-bold text-sm shadow-sm">
@@ -106,7 +99,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                         </svg>
                     </button>
-                    <button type="button" onclick="openBackupModal()" class="p-2 rounded-full bg-white dark:bg-ios-cardDark text-gray-600 dark:text-gray-300 shadow-sm border border-gray-200/60 dark:border-gray-800 active:scale-95 transition" title="Sauvegarde & Import">
+                    <button type="button" onclick="openBackupModal()" class="p-2 rounded-full bg-white dark:bg-ios-cardDark text-gray-600 dark:text-gray-300 shadow-sm border border-gray-200/60 dark:border-gray-800 active:scale-95 transition" title="Sauvegarde & Options">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -115,7 +108,7 @@
                 </div>
             </div>
 
-            <!-- CARTE RÉCAPITULATIVE PRINCIPALE (RESTE DISPONIBLE) -->
+            <!-- CARTE RÉCAPITULATIVE PRINCIPALE -->
             <div class="bg-white dark:bg-ios-cardDark rounded-2xl p-3.5 shadow-sm border border-gray-200/60 dark:border-gray-800">
                 <div class="flex items-baseline justify-between">
                     <div>
@@ -131,13 +124,13 @@
                     </div>
                 </div>
 
-                <!-- Barre de progression visuelle -->
+                <!-- Barre de progression -->
                 <div class="w-full h-2 bg-gray-100 dark:bg-ios-cardDarkSecondary rounded-full overflow-hidden mt-2.5 mb-2.5 flex">
-                    <div id="barPaid" class="bg-ios-blue h-full transition-all duration-300" style="width: 30%" title="Déjà prélevé / dépensé"></div>
-                    <div id="barUpcoming" class="bg-ios-orange/80 h-full transition-all duration-300" style="width: 24%" title="Charges à venir"></div>
+                    <div id="barPaid" class="bg-ios-blue h-full transition-all duration-300" style="width: 30%"></div>
+                    <div id="barUpcoming" class="bg-ios-orange/80 h-full transition-all duration-300" style="width: 24%"></div>
                 </div>
 
-                <!-- Indicateurs détaillés (Revenus, Dépenses totales, Déjà prélevé vs À venir) -->
+                <!-- Indicateurs détaillés -->
                 <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100 dark:border-gray-800/80 text-xs">
                     <button type="button" onclick="focusSalariesSection()" class="text-left group active:scale-95 transition rounded-lg focus:outline-none">
                         <p class="text-gray-400 dark:text-gray-500 text-[11px] flex items-center gap-1">
@@ -164,17 +157,37 @@
     <!-- CONTENU PRINCIPAL -->
     <main class="max-w-xl mx-auto px-4 pt-4 space-y-6">
 
-        <!-- SECTION 1 : AJOUT RAPIDE D'UNE DÉPENSE DU JOUR -->
+        <!-- SECTION 1 : AJOUT RAPIDE D'UNE DÉPENSE DU JOUR + SCAN PHOTO -->
         <section class="bg-white dark:bg-ios-cardDark rounded-2xl p-4 shadow-sm border border-gray-200/60 dark:border-gray-800">
             <div class="flex items-center justify-between mb-3">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-ios-blue"></span>
-                    Ajouter une dépense du jour
+                    Ajouter une dépense
                 </h2>
                 <span id="dailyTotalBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-ios-blue">
                     Cumul : 0 €
                 </span>
             </div>
+
+            <!-- BOUTONS SCAN PHOTO / CAPTURE BANCAIRE DIRECTEMENT DANS L'APPLI -->
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <button type="button" onclick="triggerPhotoScan('camera')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-ios-blue to-blue-600 text-white text-xs font-semibold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span>Prendre photo compte</span>
+                </button>
+                <button type="button" onclick="triggerPhotoScan('gallery')" class="py-2.5 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-ios-blue border border-ios-blue/20 text-xs font-semibold active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span>Importer capture écran</span>
+                </button>
+            </div>
+            <!-- Inputs cachés : capture directe (ne sauve pas dans Photos) & photothèque -->
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelected(event, 'camera')">
+            <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleImageSelected(event, 'gallery')">
 
             <!-- Raccourcis rapides en un tap -->
             <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2.5 mb-1">
@@ -226,14 +239,13 @@
                 </button>
             </form>
 
-            <!-- Liste des dépenses du jour enregistrées -->
+            <!-- Liste des dépenses enregistrées -->
             <div id="dailyExpensesContainer" class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 hidden">
                 <div class="flex items-center justify-between mb-2">
                     <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Dépenses ajoutées ce mois-ci</span>
                     <span id="dailyCountLabel" class="text-xs text-gray-400">0 opération</span>
                 </div>
-                <ul id="dailyExpensesList" class="divide-y divide-gray-100 dark:divide-gray-800 max-h-60 overflow-y-auto">
-                    <!-- Généré dynamiquement en JS -->
+                <ul id="dailyExpensesList" class="divide-y divide-gray-100 dark:divide-gray-800 max-h-64 overflow-y-auto">
                 </ul>
             </div>
         </section>
@@ -255,7 +267,6 @@
                 </div>
             </div>
 
-            <!-- Tableau des charges -->
             <div class="overflow-x-auto -mx-4 px-4">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -266,19 +277,17 @@
                         </tr>
                     </thead>
                     <tbody id="fixedChargesTableBody" class="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
-                        <!-- Généré dynamiquement en JS -->
                     </tbody>
                 </table>
             </div>
 
-            <!-- Sous-total des charges mensuelles -->
             <div class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs">
                 <span class="text-gray-500 dark:text-gray-400 font-medium">Total charges mensuelles prévues</span>
                 <span id="fixedChargesSubtotal" class="font-bold text-gray-900 dark:text-white text-sm">2 155 €</span>
             </div>
         </section>
 
-        <!-- SECTION 3 : LES 2 SALAIRES DU FOYER (MODIFICATION EN DIRECT) -->
+        <!-- SECTION 3 : LES 2 SALAIRES DU FOYER -->
         <section id="salariesSection" class="bg-white dark:bg-ios-cardDark rounded-2xl p-4 shadow-sm border border-gray-200/60 dark:border-gray-800 transition-all">
             <div class="flex items-center justify-between mb-3">
                 <div>
@@ -347,6 +356,53 @@
 
     </main>
 
+    <!-- MODALE OCR : RÉSULTAT DE LA LECTURE PHOTO -->
+    <div id="ocrModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+        <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet max-h-[90vh] flex flex-col">
+            <div class="w-10 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4 sm:hidden shrink-0"></div>
+            <div class="flex items-center justify-between mb-3 shrink-0">
+                <div>
+                    <h3 class="text-lg font-bold">Lecture de votre photo</h3>
+                    <p id="ocrStatusSubtitle" class="text-xs text-gray-500">Analyse en cours sur l'iPhone...</p>
+                </div>
+                <button type="button" onclick="closeOcrModal()" class="p-1.5 rounded-full bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Barre de progression OCR -->
+            <div id="ocrProgressBox" class="py-8 text-center space-y-3">
+                <div class="w-10 h-10 border-4 border-ios-blue border-t-transparent rounded-full animate-spin mx-auto"></div>
+                <p id="ocrProgressText" class="text-sm font-semibold text-gray-700 dark:text-gray-200">Extraction des dates et montants (0%)...</p>
+                <p class="text-[11px] text-gray-400">La photo est lue en mémoire locale et ne sera pas conservée dans l'application.</p>
+            </div>
+
+            <!-- Liste des opérations extraites modifiables avant validation -->
+            <div id="ocrResultsBox" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1">
+                <div id="ocrGalleryReminder" class="hidden p-2.5 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/70 dark:border-orange-800/60 text-[11px] text-orange-800 dark:text-orange-200">
+                    Pensez à supprimer la capture d'écran dans votre application <strong>Photos</strong> après avoir validé l'ajout.
+                </div>
+                <div id="ocrDetectedList" class="space-y-2">
+                </div>
+                <button type="button" onclick="addEmptyOcrRow()" class="w-full py-2 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 text-xs font-semibold text-ios-blue">
+                    + Ajouter une ligne oubliée
+                </button>
+            </div>
+
+            <!-- Boutons d'action OCR -->
+            <div id="ocrFooterActions" class="hidden pt-3 mt-3 border-t border-gray-100 dark:border-gray-800 flex gap-2 shrink-0">
+                <button type="button" onclick="closeOcrModal()" class="px-4 py-3 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary text-sm font-semibold">
+                    Annuler
+                </button>
+                <button type="button" onclick="confirmOcrImport()" class="flex-1 py-3 rounded-xl bg-ios-blue text-white text-sm font-semibold shadow-sm active:scale-[0.99] transition">
+                    Tout ajouter au budget
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODALE 1 : AJOUTER / MODIFIER UNE CHARGE MENSUELLE AVEC CALENDRIER -->
     <div id="chargeModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
         <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet">
@@ -399,7 +455,7 @@
         </div>
     </div>
 
-    <!-- MODALE 2 : NOUVEAU MOIS (CONFIRMATION) -->
+    <!-- MODALE 2 : NOUVEAU MOIS -->
     <div id="newMonthModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
         <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet">
             <div class="w-10 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4 sm:hidden"></div>
@@ -407,8 +463,8 @@
             <p class="text-sm text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">
                 Cette action va :
                 <br>• Remettre toutes vos charges mensuelles en statut <strong class="text-ios-orange">À venir</strong>
-                <br>• Vider l'historique des <strong>dépenses du jour</strong>
-                <br>• Conserver vos <strong>2 salaires (4 000 €)</strong> et votre liste de charges mensuelles.
+                <br>• Vider l'historique des <strong>dépenses du mois</strong>
+                <br>• Conserver vos <strong>2 salaires</strong> et votre liste de charges mensuelles.
             </p>
             <div class="flex gap-2.5">
                 <button type="button" onclick="closeModal('newMonthModal')" class="flex-1 py-3 rounded-xl bg-gray-100 dark:bg-ios-cardDarkSecondary font-semibold text-sm">
@@ -421,7 +477,7 @@
         </div>
     </div>
 
-    <!-- MODALE 3 : COMMENT INSTALLER SUR IPHONE -->
+    <!-- MODALE 3 : INSTALLER SUR IPHONE -->
     <div id="installModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
         <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet">
             <div class="w-10 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4 sm:hidden"></div>
@@ -440,11 +496,11 @@
                 </li>
                 <li class="flex items-start gap-3">
                     <span class="w-6 h-6 rounded-full bg-ios-blue text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
-                    <span>Appuyez sur le bouton <strong>Partager</strong> (le carré avec une flèche vers le haut) en bas de l'écran.</span>
+                    <span>Appuyez sur le bouton <strong>Partager</strong> en bas de l'écran.</span>
                 </li>
                 <li class="flex items-start gap-3">
                     <span class="w-6 h-6 rounded-full bg-ios-blue text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
-                    <span>Faites défiler vers le bas et touchez <strong>« Sur l'écran d'accueil »</strong> puis <strong>Ajouter</strong>.</span>
+                    <span>Touchez <strong>« Sur l'écran d'accueil »</strong> puis <strong>Ajouter</strong>.</span>
                 </li>
             </ol>
             <button type="button" onclick="closeModal('installModal')" class="w-full py-3 rounded-xl bg-ios-blue text-white font-semibold text-sm">
@@ -453,12 +509,12 @@
         </div>
     </div>
 
-    <!-- MODALE 4 : SAUVEGARDE & IMPORT RAPIDE DEPUIS PHOTO -->
+    <!-- MODALE 4 : SAUVEGARDE & IMPORT -->
     <div id="backupModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
         <div class="bg-white dark:bg-ios-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-6 shadow-2xl animate-sheet">
             <div class="w-10 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-4 sm:hidden"></div>
             <div class="flex items-center justify-between mb-3">
-                <h3 class="text-lg font-bold">Sauvegarde & Import Photo</h3>
+                <h3 class="text-lg font-bold">Sauvegarde des données</h3>
                 <button type="button" onclick="closeModal('backupModal')" class="p-1.5 rounded-full bg-gray-100 dark:bg-ios-cardDarkSecondary text-gray-500">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -466,34 +522,28 @@
                 </button>
             </div>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                Collez ici un lot d'opérations généré depuis vos photos de compte (avec date, libellé et montant) pour l'ajouter en un clic, ou une sauvegarde complète pour restaurer.
+                Vos données sont sauvegardées localement sur votre iPhone.
             </p>
             <div class="space-y-2.5">
                 <button type="button" onclick="copyBackupData()" class="w-full py-2.5 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary font-semibold text-xs text-ios-blue flex items-center justify-center gap-2">
                     Copier ma sauvegarde actuelle (JSON)
                 </button>
                 <div class="pt-2 border-t border-gray-100 dark:border-gray-800">
-                    <textarea id="importJsonArea" rows="3" placeholder='Collez ici les opérations extraites de votre photo (ex: [{"date":"2026-12-05","label":"Carrefour","amount":48.20}]) ou une sauvegarde...' class="w-full p-2.5 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary text-xs focus:outline-none focus:ring-2 focus:ring-ios-blue"></textarea>
-                    <div class="grid grid-cols-2 gap-2 mt-2">
-                        <button type="button" onclick="mergePhotoExpenses()" class="py-2.5 rounded-xl bg-ios-blue text-white font-semibold text-xs active:scale-95 transition">
-                            Ajouter les opérations
-                        </button>
-                        <button type="button" onclick="importBackupData()" class="py-2.5 rounded-xl bg-gray-800 dark:bg-gray-700 text-white font-semibold text-xs active:scale-95 transition">
-                            Restaurer sauvegarde
-                        </button>
-                    </div>
+                    <textarea id="importJsonArea" rows="3" placeholder="Collez une sauvegarde JSON ici pour restaurer..." class="w-full p-2.5 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary text-xs focus:outline-none focus:ring-2 focus:ring-ios-blue"></textarea>
+                    <button type="button" onclick="importBackupData()" class="mt-2 w-full py-2.5 rounded-xl bg-gray-800 dark:bg-gray-700 text-white font-semibold text-xs active:scale-95 transition">
+                        Restaurer sauvegarde
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- TOAST NOTIFICATION (MESSAGE NON INTRUSIF) -->
+    <!-- TOAST -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-gray-900/95 dark:bg-white/95 text-white dark:text-gray-900 text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
         Enregistré
     </div>
 
     <script>
-        // Clé de stockage local sur l'iPhone
         const STORAGE_KEY = 'mon_budget_iphone_v1';
 
         function toIsoDate(year, monthIndex, day) {
@@ -509,7 +559,6 @@
             return toIsoDate(n.getFullYear(), n.getMonth(), n.getDate());
         }
 
-        // Extrait une date 'YYYY-MM-DD' pour une charge mensuelle
         function normalizeChargeDate(charge) {
             if (charge.date && /^\d{4}-\d{2}-\d{2}$/.test(charge.date)) {
                 return charge.date;
@@ -528,7 +577,6 @@
             return toIsoDate(now.getFullYear(), now.getMonth(), day);
         }
 
-        // État initial par défaut (pré-rempli avec vos données et dates réelles)
         const defaultState = {
             salary1: 2000,
             salary2: 2000,
@@ -543,8 +591,8 @@
         };
 
         let appState = loadState();
+        let ocrItems = [];
 
-        // Chargement depuis localStorage avec gestion d'erreur
         function loadState() {
             try {
                 const saved = localStorage.getItem(STORAGE_KEY);
@@ -573,7 +621,6 @@
             return JSON.parse(JSON.stringify(defaultState));
         }
 
-        // Sauvegarde automatique dans localStorage
         function saveState() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
@@ -582,7 +629,6 @@
             }
         }
 
-        // Utilitaire pour analyser les nombres saisis avec virgule ou point
         function parseAmount(val) {
             if (typeof val === 'number') return val;
             if (!val) return 0;
@@ -591,7 +637,6 @@
             return isNaN(num) ? 0 : Math.round(num * 100) / 100;
         }
 
-        // Formatage monétaire français (ex: 1 845 € ou 12,50 €)
         function formatEuro(amount) {
             const hasDecimals = Math.round(amount * 100) % 100 !== 0;
             return amount.toLocaleString('fr-FR', {
@@ -600,7 +645,6 @@
             }) + ' €';
         }
 
-        // Formate une date 'YYYY-MM-DD' en français lisible (ex: '5 déc. 2026')
         function formatChargeDate(isoDate) {
             const safeIso = normalizeChargeDate({ date: isoDate });
             const [y, m, d] = safeIso.split('-').map(Number);
@@ -608,7 +652,6 @@
             return dt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
         }
 
-        // Affichage d'une notification discrète en bas d'écran
         let toastTimeout;
         function showToast(msg) {
             const toast = document.getElementById('toast');
@@ -617,12 +660,266 @@
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
                 toast.classList.add('opacity-0');
-            }, 2200);
+            }, 2400);
         }
 
-        // Mise à jour globale de toute l'interface et des calculs
+        // --- SCAN PHOTO / OCR DIRECTEMENT SUR IPHONE ---
+        function triggerPhotoScan(mode) {
+            if (mode === 'camera') {
+                const cam = document.getElementById('cameraInput');
+                cam.value = '';
+                cam.click();
+            } else {
+                const gal = document.getElementById('galleryInput');
+                gal.value = '';
+                gal.click();
+            }
+        }
+
+        async function handleImageSelected(event, sourceMode) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            // Ouvrir la modale OCR en mode chargement
+            const modal = document.getElementById('ocrModal');
+            document.getElementById('ocrProgressBox').classList.remove('hidden');
+            document.getElementById('ocrResultsBox').classList.add('hidden');
+            document.getElementById('ocrFooterActions').classList.add('hidden');
+            document.getElementById('ocrStatusSubtitle').textContent = 'Lecture automatique en cours...';
+            document.getElementById('ocrProgressText').textContent = 'Extraction des dates et montants (0%)...';
+            modal.classList.remove('hidden');
+
+            // Redimensionner l'image en mémoire pour accélérer la lecture iPhone et libérer la mémoire juste après
+            const canvas = document.createElement('canvas');
+            const img = new Image();
+            const objectUrl = URL.createObjectURL(file);
+
+            img.onload = async () => {
+                URL.revokeObjectURL(objectUrl);
+                const maxW = 1600;
+                const scale = img.width > maxW ? (maxW / img.width) : 1;
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.filter = 'contrast(125%) grayscale(100%)';
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                try {
+                    if (typeof Tesseract === 'undefined') {
+                        throw new Error('Module OCR indisponible hors-ligne');
+                    }
+
+                    const result = await Tesseract.recognize(canvas, 'fra', {
+                        logger: m => {
+                            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                                const pct = Math.round(m.progress * 100);
+                                document.getElementById('ocrProgressText').textContent = `Extraction des dates et montants (${pct}%)...`;
+                            }
+                        }
+                    });
+
+                    // Libérer le canvas immédiatement (aucune image stockée)
+                    canvas.width = 0;
+                    canvas.height = 0;
+                    event.target.value = '';
+
+                    const rawText = (result && result.data && result.data.text) ? result.data.text : '';
+                    ocrItems = parseBankLinesFromOcr(rawText);
+                    renderOcrResults(sourceMode);
+                } catch (err) {
+                    canvas.width = 0;
+                    canvas.height = 0;
+                    event.target.value = '';
+                    ocrItems = [{ date: getTodayIso(), label: '', amount: '' }];
+                    renderOcrResults(sourceMode, true);
+                }
+            };
+
+            img.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                event.target.value = '';
+                closeOcrModal();
+                showToast('Impossible de lire cette image');
+            };
+
+            img.src = objectUrl;
+        }
+
+        // Analyse intelligente des lignes d'un relevé bancaire français (dates JJ/MM, JJ/MM/AAAA, libellés, montants -XX,XX €)
+        function parseBankLinesFromOcr(text) {
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length >= 4);
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            let lastDetectedDate = getTodayIso();
+            const extracted = [];
+
+            const monthMap = {
+                'janv': 1, 'jan': 1, 'fevr': 2, 'fev': 2, 'fév': 2, 'mars': 3, 'mar': 3,
+                'avr': 4, 'mai': 5, 'juin': 6, 'juil': 7, 'aout': 8, 'août': 8,
+                'sept': 9, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12, 'déc': 12
+            };
+
+            lines.forEach(line => {
+                // Ignorer les lignes de solde global
+                if (/solde|ancien solde|nouveau solde|total/i.test(line)) return;
+
+                // 1. Détection d'une date sur la ligne (ex: 05/12/2026, 05/12, 5 déc.)
+                let lineDate = null;
+                const numDateMatch = line.match(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?\b/);
+                if (numDateMatch) {
+                    const d = parseInt(numDateMatch[1], 10);
+                    const m = parseInt(numDateMatch[2], 10);
+                    let y = currentYear;
+                    if (numDateMatch[3]) {
+                        y = numDateMatch[3].length === 2 ? 2000 + parseInt(numDateMatch[3], 10) : parseInt(numDateMatch[3], 10);
+                    }
+                    if (d >= 1 && d <= 31 && m >= 1 && m <= 12) {
+                        lineDate = toIsoDate(y, m - 1, d);
+                        lastDetectedDate = lineDate;
+                    }
+                } else {
+                    const wordDateMatch = line.toLowerCase().match(/\b(\d{1,2})\s+(janv|jan|f[eé]vr?|mars|mar|avr|mai|juin|juil|ao[uû]t|sept?|oct|nov|d[eé]c)\.?\b/);
+                    if (wordDateMatch) {
+                        const d = parseInt(wordDateMatch[1], 10);
+                        const mKey = wordDateMatch[2].replace('é', 'e').replace('û', 'u');
+                        const m = monthMap[mKey];
+                        if (d >= 1 && d <= 31 && m) {
+                            lineDate = toIsoDate(currentYear, m - 1, d);
+                            lastDetectedDate = lineDate;
+                        }
+                    }
+                }
+
+                // 2. Détection d'un montant (ex: -45,20 € ou 45,20 EUR ou - 12.50)
+                const amountMatches = [...line.matchAll(/([+-]?\s*\d{1,4}(?:[\s.]\d{3})*[,.]\d{2})\s*(?:€|eur)?/gi)];
+                if (amountMatches.length === 0) return;
+
+                const lastMatch = amountMatches[amountMatches.length - 1];
+                const rawNumStr = lastMatch[1].replace(/\s+/g, '');
+                // Ignorer les crédits explicites (+) sauf si aucun signe
+                if (rawNumStr.startsWith('+')) return;
+
+                const numericVal = Math.abs(parseAmount(rawNumStr.replace('-', '')));
+                if (numericVal <= 0 || numericVal > 50000) return;
+
+                // 3. Nettoyage du libellé
+                let label = line
+                    .replace(lastMatch[0], '')
+                    .replace(/\b\d{1,2}[\/\-.]\d{1,2}(?:[\/\-.]\d{2,4})?\b/g, '')
+                    .replace(/^(cb|carte|prlv|prelevement|vir|virement|paiement)\s+/i, '')
+                    .replace(/\s{2,}/g, ' ')
+                    .trim();
+
+                if (label.length < 2) label = 'Dépense bancaire';
+
+                extracted.push({
+                    date: lineDate || lastDetectedDate,
+                    label: label.slice(0, 45),
+                    amount: numericVal
+                });
+            });
+
+            return extracted;
+        }
+
+        function renderOcrResults(sourceMode, hadError = false) {
+            document.getElementById('ocrProgressBox').classList.add('hidden');
+            document.getElementById('ocrResultsBox').classList.remove('hidden');
+            document.getElementById('ocrFooterActions').classList.remove('hidden');
+
+            const reminder = document.getElementById('ocrGalleryReminder');
+            if (sourceMode === 'gallery') {
+                reminder.classList.remove('hidden');
+            } else {
+                reminder.classList.add('hidden');
+            }
+
+            if (hadError) {
+                document.getElementById('ocrStatusSubtitle').textContent = 'Saisissez ou corrigez la ligne ci-dessous';
+            } else if (ocrItems.length === 0) {
+                document.getElementById('ocrStatusSubtitle').textContent = 'Aucune ligne détectée automatiquement — ajoutez-la ci-dessous';
+                ocrItems = [{ date: getTodayIso(), label: '', amount: '' }];
+            } else {
+                document.getElementById('ocrStatusSubtitle').textContent = `${ocrItems.length} opération(s) détectée(s) — vérifiez avant d'ajouter`;
+            }
+
+            const container = document.getElementById('ocrDetectedList');
+            container.innerHTML = '';
+
+            ocrItems.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'p-2.5 rounded-xl bg-ios-bgLight dark:bg-ios-cardDarkSecondary space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <input type="text" value="${escapeHtml(item.label)}" placeholder="Libellé (ex: Carrefour)" oninput="ocrItems[${idx}].label = this.value" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-ios-cardDark text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                        <button type="button" onclick="removeOcrRow(${idx})" class="p-1.5 rounded-lg text-gray-400 hover:text-ios-red" title="Retirer cette ligne">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="date" value="${escapeHtml(item.date)}" onchange="ocrItems[${idx}].date = this.value" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-ios-cardDark text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                        <div class="relative">
+                            <input type="text" inputmode="decimal" value="${item.amount !== '' ? item.amount : ''}" placeholder="0,00" oninput="ocrItems[${idx}].amount = this.value" class="w-full pl-2.5 pr-6 py-1.5 rounded-lg bg-white dark:bg-ios-cardDark text-xs font-bold text-right focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                            <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-bold">€</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function addEmptyOcrRow() {
+            ocrItems.push({ date: getTodayIso(), label: '', amount: '' });
+            renderOcrResults('camera');
+        }
+
+        function removeOcrRow(idx) {
+            ocrItems.splice(idx, 1);
+            renderOcrResults('camera');
+        }
+
+        function closeOcrModal() {
+            ocrItems = [];
+            document.getElementById('ocrModal').classList.add('hidden');
+        }
+
+        function confirmOcrImport() {
+            let added = 0;
+            ocrItems.forEach((item, idx) => {
+                const amt = Math.abs(parseAmount(item.amount));
+                const lbl = String(item.label || '').trim();
+                if (amt <= 0 || !lbl) return;
+
+                const isoDate = (item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) ? item.date : getTodayIso();
+                const dateStr = formatChargeDate(isoDate);
+
+                const isDuplicate = appState.dailyExpenses.some(ex =>
+                    ex.label.toLowerCase() === lbl.toLowerCase() &&
+                    Number(ex.amount) === amt &&
+                    ex.dateStr === dateStr
+                );
+
+                if (!isDuplicate) {
+                    appState.dailyExpenses.unshift({
+                        id: 'ocr_' + Date.now() + '_' + idx,
+                        label: lbl,
+                        amount: amt,
+                        dateStr: dateStr
+                    });
+                    added++;
+                }
+            });
+
+            saveState();
+            renderApp();
+            closeOcrModal();
+            showToast(added > 0 ? `${added} dépense(s) ajoutée(s) depuis la photo` : 'Aucune nouvelle dépense ajoutée');
+        }
+
+        // --- RENDU PRINCIPAL ---
         function renderApp(syncSalaryInputs = true) {
-            // 1. Calculs des revenus
             const totalIncome = (appState.salary1 || 0) + (appState.salary2 || 0);
             if (syncSalaryInputs) {
                 document.getElementById('salary1Input').value = appState.salary1;
@@ -631,7 +928,6 @@
             document.getElementById('salariesTotalBadge').textContent = 'Total : ' + formatEuro(totalIncome);
             document.getElementById('totalIncomeDisplay').textContent = formatEuro(totalIncome);
 
-            // 2. Calculs des charges mensuelles et dépenses du jour
             let totalFixed = 0;
             let paidFixed = 0;
             let upcomingFixed = 0;
@@ -650,7 +946,6 @@
             const totalExpenses = totalFixed + totalDaily;
             const remaining = totalIncome - totalExpenses;
 
-            // 3. Mise à jour du tableau de bord supérieur
             const remainingEl = document.getElementById('remainingAmount');
             remainingEl.textContent = formatEuro(remaining);
             if (remaining < 0) {
@@ -666,14 +961,12 @@
             document.getElementById('totalExpensesDisplay').textContent = formatEuro(totalExpenses);
             document.getElementById('upcomingChargesDisplay').textContent = formatEuro(upcomingFixed);
 
-            // Barre de progression (Déjà prélevé + dépenses du jour vs À venir)
             const alreadySpent = paidFixed + totalDaily;
             const paidPct = totalIncome > 0 ? Math.min(100, (alreadySpent / totalIncome) * 100) : 0;
             const upcomingPct = totalIncome > 0 ? Math.min(100 - paidPct, (upcomingFixed / totalIncome) * 100) : 0;
             document.getElementById('barPaid').style.width = paidPct + '%';
             document.getElementById('barUpcoming').style.width = upcomingPct + '%';
 
-            // 4. Rendu du tableau des charges mensuelles
             const tbody = document.getElementById('fixedChargesTableBody');
             tbody.innerHTML = '';
 
@@ -720,7 +1013,6 @@
             }
             document.getElementById('fixedChargesSubtotal').textContent = formatEuro(totalFixed);
 
-            // 5. Rendu des dépenses du jour
             document.getElementById('dailyTotalBadge').textContent = 'Cumul : ' + formatEuro(totalDaily);
             const dailyContainer = document.getElementById('dailyExpensesContainer');
             const dailyList = document.getElementById('dailyExpensesList');
@@ -755,14 +1047,12 @@
             }
         }
 
-        // Sécurisation affichage HTML
         function escapeHtml(str) {
             const div = document.createElement('div');
             div.textContent = str;
             return div.innerHTML;
         }
 
-        // Aller directement aux champs des 2 salaires depuis le tableau de bord
         function focusSalariesSection() {
             const section = document.getElementById('salariesSection');
             const input1 = document.getElementById('salary1Input');
@@ -773,7 +1063,6 @@
             }, 250);
         }
 
-        // Mise à jour des 2 salaires (en direct pendant la frappe + validation finale)
         function updateSalaries(finalize = true) {
             const s1 = parseAmount(document.getElementById('salary1Input').value);
             const s2 = parseAmount(document.getElementById('salary2Input').value);
@@ -786,7 +1075,6 @@
             }
         }
 
-        // Raccourci rapide pour remplir le libellé de dépense du jour
         function quickFillExpense(label, emoji) {
             const labelInput = document.getElementById('expenseLabel');
             const amountInput = document.getElementById('expenseAmount');
@@ -794,7 +1082,6 @@
             amountInput.focus();
         }
 
-        // Ajout d'une dépense du jour
         function handleAddDailyExpense(e) {
             e.preventDefault();
             const amountInput = document.getElementById('expenseAmount');
@@ -828,7 +1115,6 @@
             showToast(`-${formatEuro(amount)} déduits du budget`);
         }
 
-        // Suppression d'une dépense du jour
         function deleteDailyExpense(id) {
             appState.dailyExpenses = appState.dailyExpenses.filter(d => d.id !== id);
             saveState();
@@ -836,7 +1122,6 @@
             showToast('Dépense supprimée');
         }
 
-        // Basculer le statut Prélevé / À venir d'une charge mensuelle
         function toggleChargePaid(id) {
             const charge = appState.fixedCharges.find(c => c.id === id);
             if (charge) {
@@ -847,7 +1132,6 @@
             }
         }
 
-        // Ouvrir la modale d'ajout ou édition d'une charge mensuelle avec le calendrier de date
         function openChargeModal(id = null) {
             const modal = document.getElementById('chargeModal');
             const title = document.getElementById('chargeModalTitle');
@@ -877,7 +1161,6 @@
             modal.classList.remove('hidden');
         }
 
-        // Enregistrer une charge mensuelle (ajout ou modification)
         function saveCharge(e) {
             e.preventDefault();
             const id = document.getElementById('editChargeId').value;
@@ -909,7 +1192,6 @@
             showToast('Charge enregistrée');
         }
 
-        // Supprimer la charge en cours d'édition
         function deleteCurrentCharge() {
             const id = document.getElementById('editChargeId').value;
             if (!id) return;
@@ -920,7 +1202,6 @@
             showToast('Charge supprimée');
         }
 
-        // Nouveau mois : remise à zéro des statuts et dépenses du jour
         function openNewMonthModal() {
             document.getElementById('newMonthModal').classList.remove('hidden');
         }
@@ -934,7 +1215,6 @@
             showToast('Nouveau mois initialisé !');
         }
 
-        // Gestion des modales
         function openInstallModal() {
             document.getElementById('installModal').classList.remove('hidden');
         }
@@ -947,7 +1227,6 @@
             document.getElementById(modalId).classList.add('hidden');
         }
 
-        // Copie sauvegarde JSON via méthode compatible iFrame / Safari
         function copyBackupData() {
             const jsonStr = JSON.stringify(appState);
             const tempInput = document.createElement('textarea');
@@ -963,57 +1242,6 @@
             document.body.removeChild(tempInput);
         }
 
-        // Fusion rapide d'opérations extraites d'une photo (sans doublon)
-        function mergePhotoExpenses() {
-            const raw = document.getElementById('importJsonArea').value.trim();
-            if (!raw) return;
-            try {
-                const parsed = JSON.parse(raw);
-                const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.dailyExpenses) ? parsed.dailyExpenses : null);
-                if (!list) {
-                    showToast('Format d\'opérations invalide');
-                    return;
-                }
-
-                let addedCount = 0;
-                list.forEach((item, idx) => {
-                    const amount = Math.abs(parseAmount(item.amount));
-                    const label = String(item.label || item.name || 'Opération').trim();
-                    if (amount <= 0 || !label) return;
-
-                    const isoDate = (item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date))
-                        ? item.date
-                        : getTodayIso();
-                    const dateStr = item.dateStr || formatChargeDate(isoDate);
-
-                    const isDuplicate = appState.dailyExpenses.some(existing =>
-                        existing.label.toLowerCase() === label.toLowerCase() &&
-                        Number(existing.amount) === amount &&
-                        existing.dateStr === dateStr
-                    );
-
-                    if (!isDuplicate) {
-                        appState.dailyExpenses.unshift({
-                            id: 'p_' + Date.now() + '_' + idx,
-                            label: label,
-                            amount: amount,
-                            dateStr: dateStr
-                        });
-                        addedCount++;
-                    }
-                });
-
-                saveState();
-                renderApp();
-                closeModal('backupModal');
-                document.getElementById('importJsonArea').value = '';
-                showToast(`${addedCount} opération(s) ajoutée(s)`);
-            } catch (e) {
-                showToast('Texte JSON invalide');
-            }
-        }
-
-        // Restauration JSON complète
         function importBackupData() {
             const raw = document.getElementById('importJsonArea').value.trim();
             if (!raw) return;
@@ -1045,7 +1273,6 @@
             }
         }
 
-        // Initialisation au chargement de la page
         window.addEventListener('DOMContentLoaded', () => {
             const now = new Date();
             document.getElementById('currentMonthLabel').textContent = 
